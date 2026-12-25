@@ -19,7 +19,7 @@ export function ProjectsPage() {
       'div',
       { className: 'mode-head' },
       h('div', null, h('div', { className: 'eyebrow' }, 'Portfolio projects · 3 tracks'), h('h1', null, '项目实战'), h('p', null, '学习最难的部分是“从教程走到自己能做”。这里有三个循序渐进的完整项目：每一项目标、步骤、数据集、交付物和自评量规都写清楚。')),
-      h('div', { className: 'mode-head-side' }, h(Link, { className: 'btn btn-outline', to: '/labs' }, '先做代码实验 ', h(Icon, { name: 'arrowRight' })))
+      h('div', { className: 'mode-head-side' }, h(Link, { className: 'btn btn-outline', to: '/practice/labs' }, '先做代码实验 ', h(Icon, { name: 'arrowRight' })))
     ),
     h('div', { className: 'project-intro-tip' }, h(Icon, { name: 'target' }), h('span', null, h('b', null, '建议：'), '不要只看步骤。先独立完成一个最小基线，再逐步改进；每个项目都保留实验日志与错误分析，这比最终分数更值钱。')),
     PROJECTS.map((p, idx) => {

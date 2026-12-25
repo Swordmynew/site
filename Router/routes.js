@@ -1,11 +1,11 @@
 /* =========================================================
-   Router/routes.js — 路由表、侧边栏菜单配置与路由信息解析
+   Router/routes.js — 路由表、侧边栏菜单配置与嵌套子路由解析
    ========================================================= */
 
 export const SIDEBAR_GROUPS = [
   {
-    id: 'learning-path',
-    label: '学习路径',
+    id: 'main-learning',
+    label: '核心学习',
     items: [
       {
         name: 'home',
@@ -16,36 +16,60 @@ export const SIDEBAR_GROUPS = [
         title: 'ML 研习手册 · 从零学习机器学习与深度学习'
       },
       {
-        name: 'roadmap',
-        path: '/roadmap',
-        label: '学习路线',
+        name: 'learning-path',
+        path: '/learning-path',
+        label: '学习路径',
         icon: 'navRoadmap',
-        crumbParent: '学习路径',
-        title: '学习路线 · ML 研习手册'
+        crumbParent: 'ML 研习手册',
+        title: '学习路径 · ML 研习手册',
+        children: [
+          {
+            name: 'roadmap',
+            path: '/learning-path/roadmap',
+            label: '学习路线',
+            icon: 'navRoadmap',
+            crumbParent: '学习路径',
+            crumbParentPath: '/learning-path',
+            title: '学习路线 · 学习路径 · ML 研习手册'
+          },
+          {
+            name: 'tutorials',
+            path: '/learning-path/tutorials',
+            label: '全部教程',
+            icon: 'navTutorials',
+            crumbParent: '学习路径',
+            crumbParentPath: '/learning-path',
+            title: '全部教程 · 学习路径 · ML 研习手册'
+          }
+        ]
       },
       {
-        name: 'tutorials',
-        path: '/tutorials',
-        label: '全部教程',
-        icon: 'navTutorials',
-        crumbParent: '学习路径',
-        title: '全部教程 · ML 研习手册'
-      },
-      {
-        name: 'labs',
-        path: '/labs',
-        label: '代码实验',
+        name: 'practice',
+        path: '/practice',
+        label: '动手实践',
         icon: 'navLabs',
-        crumbParent: '动手实践',
-        title: '代码实验 · ML 研习手册'
-      },
-      {
-        name: 'projects',
-        path: '/projects',
-        label: '项目实战',
-        icon: 'navProjects',
-        crumbParent: '动手实践',
-        title: '项目实战 · ML 研习手册'
+        crumbParent: 'ML 研习手册',
+        title: '动手实践 · ML 研习手册',
+        children: [
+          {
+            name: 'labs',
+            path: '/practice/labs',
+            label: '代码实验',
+            icon: 'navLabs',
+            crumbParent: '动手实践',
+            crumbParentPath: '/practice',
+            title: '代码实验 · 动手实践 · ML 研习手册'
+          },
+          {
+            name: 'projects',
+            path: '/practice/projects',
+            label: '项目实战',
+            icon: 'navProjects',
+            crumbParent: '动手实践',
+            crumbParentPath: '/practice',
+            title: '项目实战 · 动手实践 · ML 研习手册'
+          }
+        ]
       }
     ]
   },
@@ -74,7 +98,7 @@ export const SIDEBAR_GROUPS = [
         path: '/cards',
         label: '概念卡片',
         icon: 'navCards',
-        crumbParent: '学习工具',
+        crumbParent: '练习与工具',
         title: '概念卡片 · ML 研习手册'
       },
       {
@@ -91,20 +115,38 @@ export const SIDEBAR_GROUPS = [
 
 export const ROUTE_LIST = [
   ...SIDEBAR_GROUPS.flatMap((group) =>
-    group.items.map((item) => ({
-      ...item,
-      activeNav: item.name,
-      groupId: group.id
-    }))
+    group.items.flatMap((item) => {
+      const parentEntry = {
+        ...item,
+        activeNav: item.name,
+        groupId: group.id
+      };
+      const childEntries = (item.children || []).map((child) => ({
+        ...child,
+        parentName: item.name,
+        activeNav: item.name,
+        groupId: group.id
+      }));
+      return [parentEntry, ...childEntries];
+    })
   ),
   {
     name: 'topic',
     path: '/topic/:id',
     label: '章节详情',
-    activeNav: 'tutorials',
+    activeNav: 'learning-path',
     crumbParent: '全部教程',
-    crumbParentPath: '/tutorials',
+    crumbParentPath: '/learning-path/tutorials',
     title: '章节教程 · ML 研习手册'
+  },
+  {
+    name: 'register',
+    path: '/register',
+    label: '账号注册',
+    activeNav: null,
+    crumbParent: 'ML 研习手册',
+    crumbParentPath: '/home',
+    title: '账号注册 · ML 研习手册'
   }
 ];
 
@@ -122,19 +164,53 @@ export function normalizePath(to) {
 }
 
 /**
- * 将 react-router-dom 的 location 对象解析为统一路由结构
+ * 将 react-router-dom 的 location 对象解析为统一路由结构（支持嵌套子路由）
  */
 export function parseLocation(location) {
-  const pathname = (location && location.pathname) || DEFAULT_PATH;
+  const pathname = (location && location.pathname) || '/';
   const search = (location && location.search) || '';
   const query = Object.fromEntries(new URLSearchParams(search));
   const parts = pathname.split('/').filter(Boolean).map((p) => {
     try { return decodeURIComponent(p); } catch (err) { return p; }
   });
-  const name = parts[0] || 'home';
-  const param = parts[1] || null;
+
+  let name = 'home';
+  let param = null;
+
+  if (parts.length === 0) {
+    name = 'home';
+  } else if (parts[0] === 'learning-path') {
+    if (parts.length === 1) {
+      name = 'learning-path';
+    } else if (parts[1] === 'roadmap' && parts.length === 2) {
+      name = 'roadmap';
+    } else if (parts[1] === 'tutorials' && parts.length === 2) {
+      name = 'tutorials';
+    } else {
+      name = '__unknown__';
+    }
+  } else if (parts[0] === 'practice') {
+    if (parts.length === 1) {
+      name = 'practice';
+    } else if (parts[1] === 'labs' && parts.length === 2) {
+      name = 'labs';
+    } else if (parts[1] === 'projects' && parts.length === 2) {
+      name = 'projects';
+    } else {
+      name = '__unknown__';
+    }
+  } else if (parts[0] === 'topic') {
+    name = 'topic';
+    param = parts[1] || null;
+  } else if (parts.length === 1) {
+    name = parts[0];
+  } else {
+    name = '__unknown__';
+  }
+
   const isValid = VALID_ROUTES.includes(name);
   const meta = ROUTE_MAP[name] || null;
+
   return {
     name,
     param,

@@ -196,7 +196,7 @@ export function TopicPage({ route }) {
   return h(
     'div',
     { ref: containerRef },
-    h('nav', { className: 'breadcrumbs', 'aria-label': '面包屑' }, h(Link, { to: '/home' }, '学习首页'), h('span', null, '/'), h(Link, { to: '/tutorials' }, '全部教程'), h('span', null, '/'), h('span', null, `第 ${topic.number} 章 ${topic.title}`)),
+    h('nav', { className: 'breadcrumbs', 'aria-label': '面包屑' }, h(Link, { to: '/home' }, '学习首页'), h('span', null, '/'), h(Link, { to: '/learning-path' }, '学习路径'), h('span', null, '/'), h(Link, { to: '/learning-path/tutorials' }, '全部教程'), h('span', null, '/'), h('span', null, `第 ${topic.number} 章 ${topic.title}`)),
     h(
       'section',
       { className: 'topic-hero', style: { '--c': accent, '--soft': soft } },

@@ -8,7 +8,7 @@ import {
   useLocation,
   useNavigate
 } from 'react-router-dom';
-import { parseLocation, normalizePath } from './routes.js';
+import { parseLocation, normalizePath, DEFAULT_PATH } from './routes.js';
 
 const h = React.createElement;
 const RouterContext = createContext(null);
@@ -19,6 +19,13 @@ function RouterBridge({ children, onBeforeNavigate }) {
   const preserveScrollRef = useRef(false);
 
   const route = useMemo(() => parseLocation(location), [location]);
+
+  // 访问根路径 "/" 或空 hash 时，统一重定向至 "/home"
+  useEffect(() => {
+    if (location.pathname === '/' || !window.location.hash || window.location.hash === '#' || window.location.hash === '#/') {
+      rrNavigate(DEFAULT_PATH, { replace: true });
+    }
+  }, [location.pathname, rrNavigate]);
 
   // 路由切换时同步关闭移动端抽屉/搜索框，并按需回到顶部
   useEffect(() => {
@@ -40,8 +47,8 @@ function RouterBridge({ children, onBeforeNavigate }) {
 
   const isRouteActive = useCallback((navKey) => {
     if (!navKey) return false;
-    return route.activeNav === navKey;
-  }, [route.activeNav]);
+    return route.activeNav === navKey || route.name === navKey;
+  }, [route.activeNav, route.name]);
 
   const value = useMemo(() => ({
     route,

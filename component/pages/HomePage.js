@@ -52,7 +52,7 @@ export function HomePage() {
           'div',
           { className: 'hero-actions' },
           h(Link, { className: 'btn btn-primary btn-lg', to: `/topic/${TOPICS[0].id}` }, isStarted ? '回到学习进度 ' : '从第一课开始 ', h(Icon, { name: 'arrowRight' })),
-          h(Link, { className: 'btn btn-ghost btn-lg', to: '/roadmap' }, h(Icon, { name: 'compass' }), ' 查看完整学习路线')
+          h(Link, { className: 'btn btn-ghost btn-lg', to: '/learning-path/roadmap' }, h(Icon, { name: 'compass' }), ' 查看完整学习路线')
         ),
         h(
           'div',
@@ -100,8 +100,8 @@ export function HomePage() {
           h(Link, { className: 'btn btn-primary btn-sm', to: `/topic/${nextTopic.id}` }, isStarted ? '接着学这一章 ' : '打开第一课 ', h(Icon, { name: 'arrowRight' }))
         )
       ),
-      h(Link, { className: 'quick-tile lime-tile', to: '/labs' }, h('div', { className: 'quick-tile-top' }, h('strong', null, '把公式，', h('br'), '变成能跑的代码。'), h(Icon, { name: 'code' })), h('div', null, h('div', { className: 'quick-arrow' }, '代码实验室 ', h(Icon, { name: 'arrowRight' })), h('small', null, `${LABS.length} 个实验 · 已完成 ${stats.labsDone} 个`))),
-      h(Link, { className: 'quick-tile orange-tile', to: '/projects' }, h('div', { className: 'quick-tile-top' }, h('strong', null, '用一个项目，', h('br'), '检验真的学会。'), h(Icon, { name: 'rocket' })), h('div', null, h('div', { className: 'quick-arrow' }, '项目实战 ', h(Icon, { name: 'arrowRight' })), h('small', null, '表格 · 视觉 · 文本 三条路线')))
+      h(Link, { className: 'quick-tile lime-tile', to: '/practice/labs' }, h('div', { className: 'quick-tile-top' }, h('strong', null, '把公式，', h('br'), '变成能跑的代码。'), h(Icon, { name: 'code' })), h('div', null, h('div', { className: 'quick-arrow' }, '代码实验室 ', h(Icon, { name: 'arrowRight' })), h('small', null, `${LABS.length} 个实验 · 已完成 ${stats.labsDone} 个`))),
+      h(Link, { className: 'quick-tile orange-tile', to: '/practice/projects' }, h('div', { className: 'quick-tile-top' }, h('strong', null, '用一个项目，', h('br'), '检验真的学会。'), h(Icon, { name: 'rocket' })), h('div', null, h('div', { className: 'quick-arrow' }, '项目实战 ', h(Icon, { name: 'arrowRight' })), h('small', null, '表格 · 视觉 · 文本 三条路线')))
     ),
     h(
       'section',
@@ -110,7 +110,7 @@ export function HomePage() {
         'div',
         { className: 'section-head' },
         h('div', null, h('div', { className: 'eyebrow' }, 'Your learning path'), h('h2', { id: 'journey-title' }, '一条清晰的成长路线'), h('p', null, '不必一开始就啃最难的内容。六个阶段，每一步都告诉你“为什么学、先学什么、学完能做什么”。')),
-        h(Link, { className: 'btn btn-outline btn-sm', to: '/roadmap' }, '完整路线与建议节奏 ', h(Icon, { name: 'arrowRight' }))
+        h(Link, { className: 'btn btn-outline btn-sm', to: '/learning-path/roadmap' }, '完整路线与建议节奏 ', h(Icon, { name: 'arrowRight' }))
       ),
       h(
         'div',
@@ -120,7 +120,7 @@ export function HomePage() {
           const hours = Math.round(list.reduce((sum, t) => sum + (t.minutes || 0), 0) / 6) / 10;
           return h(
             Link,
-            { key: m.id, className: 'journey-card', to: '/roadmap' },
+            { key: m.id, className: 'journey-card', to: '/learning-path/roadmap' },
             h('div', { className: 'journey-top' }, h('span', { className: 'journey-no' }, m.number), h('span', { className: 'journey-en' }, m.english)),
             h('h3', null, m.label),
             h('p', null, m.description),
@@ -136,7 +136,7 @@ export function HomePage() {
         'div',
         { className: 'section-head' },
         h('div', null, h('div', { className: 'eyebrow' }, 'Start with these'), h('h2', { id: 'featured-title' }, '刚开始，先读这几章'), h('p', null, '从写出第一段 NumPy 代码，到训练第一个神经网络；每一章都配了能直接运行的小实验。')),
-        h(Link, { className: 'text-link', to: '/tutorials' }, `查看全部 ${TOPICS.length} 章教程 `, h(Icon, { name: 'arrowRight' }))
+        h(Link, { className: 'text-link', to: '/learning-path/tutorials' }, `查看全部 ${TOPICS.length} 章教程 `, h(Icon, { name: 'arrowRight' }))
       ),
       h('div', { className: 'topic-grid' }, featured.map((topic) => h(TopicCard, { key: topic.id, topic })))
     ),
@@ -144,7 +144,7 @@ export function HomePage() {
       'section',
       { className: 'home-cta' },
       h('div', null, h('div', { className: 'eyebrow' }, 'Learn → Build → Show'), h('h2', null, '最好的学习方式，是马上动手。'), h('p', null, '读到不会的地方，回到对应小节；学完一个模型，就在实验里从零实现它。最后选一个项目，把整个流程独立走一遍。')),
-      h('div', { className: 'home-cta-actions' }, h(Link, { className: 'btn btn-lime btn-lg', to: '/labs' }, h(Icon, { name: 'code' }), ' 去代码实验室'), h(Link, { className: 'btn btn-ghost btn-lg', to: '/projects' }, h(Icon, { name: 'rocket' }), ' 浏览实战项目'))
+      h('div', { className: 'home-cta-actions' }, h(Link, { className: 'btn btn-lime btn-lg', to: '/practice/labs' }, h(Icon, { name: 'code' }), ' 去代码实验室'), h(Link, { className: 'btn btn-ghost btn-lg', to: '/practice/projects' }, h(Icon, { name: 'rocket' }), ' 浏览实战项目'))
     )
   );
 }

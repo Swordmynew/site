@@ -1,14 +1,15 @@
 /* =========================================================
-   component/Sidebar.js — 侧边栏组件（对接 Router/ 侧边栏路由跳转）
+   component/Sidebar.js — 侧边栏组件（支持父级菜单与嵌套子路由展开）
    ========================================================= */
 import React, { Fragment } from 'react';
-import { SIDEBAR_GROUPS, Link, NavLink } from '../Router/index.js';
+import { SIDEBAR_GROUPS, Link, NavLink, useRouter } from '../Router/index.js';
 import { useApp, pad2 } from './courseStore.js';
 import { Icon } from './Icon.js';
 
 const h = React.createElement;
 
 export function Sidebar() {
+  const { route, isRouteActive } = useRouter();
   const { course, progress, topicProgress, setMobileNavOpen } = useApp();
   const { TOPICS, TOPIC_MAP, LABS, PROJECTS } = course;
 
@@ -58,20 +59,46 @@ export function Sidebar() {
           h(
             'nav',
             { className: 'side-nav', 'aria-label': group.label },
-            group.items.map((item) =>
-              h(
-                NavLink,
-                {
-                  key: item.name,
-                  className: 'nav-link',
-                  to: item.path,
-                  navKey: item.name,
-                  onClick: handleCloseMobile
-                },
-                h(Icon, { name: item.icon, strokeWidth: 1.8 }),
-                h('span', null, item.label)
-              )
-            )
+            group.items.map((item) => {
+              const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+              const parentActive = isRouteActive(item.name);
+              return h(
+                'div',
+                { key: item.name, className: hasChildren ? `nav-group${parentActive ? ' is-open' : ''}` : undefined },
+                h(
+                  NavLink,
+                  {
+                    className: 'nav-link',
+                    to: item.path,
+                    navKey: item.name,
+                    onClick: handleCloseMobile
+                  },
+                  h(Icon, { name: item.icon, strokeWidth: 1.8 }),
+                  h('span', null, item.label),
+                  hasChildren && h(Icon, { name: 'chevronDown', className: 'nav-caret', strokeWidth: 2 })
+                ),
+                hasChildren && parentActive && h(
+                  'div',
+                  { className: 'side-subnav', role: 'group', 'aria-label': `${item.label}子菜单` },
+                  item.children.map((child) => {
+                    const childActive = route.name === child.name;
+                    return h(
+                      Link,
+                      {
+                        key: child.name,
+                        to: child.path,
+                        className: `side-sublink${childActive ? ' active' : ''}`,
+                        'data-subnav': child.name,
+                        'aria-current': childActive ? 'page' : undefined,
+                        onClick: handleCloseMobile
+                      },
+                      h('span', { className: 'sub-dot', 'aria-hidden': 'true' }),
+                      h('span', null, child.label)
+                    );
+                  })
+                )
+              );
+            })
           )
         )
       ),
