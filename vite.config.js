@@ -12,7 +12,8 @@ function copyStaticAssets() {
         ['assets/data.js', 'assets/data.js'],
         ['assets/vendor', 'assets/vendor'],
         ['assets/labs', 'assets/labs'],
-        ['assets/slides', 'assets/slides']
+        ['assets/slides', 'assets/slides'],
+        ['assets/avatars', 'assets/avatars']
       ];
       for (const [srcRel, destRel] of items) {
         const src = path.resolve(process.cwd(), srcRel);

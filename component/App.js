@@ -21,6 +21,7 @@ import { CardsPage } from './pages/CardsPage.js';
 import { QuizPage } from './pages/QuizPage.js';
 import { CheatsheetPage } from './pages/CheatsheetPage.js';
 import { ProgressPage } from './pages/ProgressPage.js';
+import { BlogPage } from './pages/BlogPage.js';
 import { RegisterPage } from './pages/RegisterPage.js';
 import { NotFoundPage } from './pages/NotFoundPage.js';
 
@@ -137,6 +138,7 @@ function AppShell() {
     quiz: QuizPage,
     cheatsheet: CheatsheetPage,
     progress: ProgressPage,
+    blog: BlogPage,
     register: RegisterPage
   }), []);
 

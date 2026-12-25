@@ -74,6 +74,7 @@ export function AppRouterView({ views, fallback: FallbackComponent, topicMap }) 
         h(Route, { path: '/cheatsheet', element: renderPage(views.cheatsheet, 'cheatsheet') }),
         h(Route, { path: '/cards', element: renderPage(views.cards, 'cards') }),
         h(Route, { path: '/progress', element: renderPage(views.progress, 'progress') }),
+        h(Route, { path: '/blog', element: renderPage(views.blog, 'blog') }),
         h(Route, { path: '/register', element: renderPage(views.register, 'register') }),
         h(Route, { path: '/topic/:id', element: renderPage(views.topic, `topic-${route.param || ''}`) }),
         h(Route, { path: '*', element: FallbackComponent ? h(FallbackComponent, { route }) : null })

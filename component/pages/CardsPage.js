@@ -158,7 +158,7 @@ export function CardsPage({ route }) {
       h('div', { className: 'deck-meter', 'aria-hidden': 'true' }, h('i', { style: { '--p': `${percent}%` } })),
       h(
         'div',
-        { className: `flashcard${state.flipped ? ' flipped' : ''}`, id: 'flashcard', role: 'button', tabIndex: 0, 'aria-label': state.flipped ? '答案面，点击或按空格翻回问题' : '问题面，点击或按空格查看答案', onClick: flipCard },
+        { key: card.id, className: `flashcard${state.flipped ? ' flipped' : ''}`, id: 'flashcard', role: 'button', tabIndex: 0, 'aria-label': state.flipped ? '答案面，点击或按空格翻回问题' : '问题面，点击或按空格查看答案', onClick: flipCard },
         h(
           'div',
           { className: 'flashcard-inner' },

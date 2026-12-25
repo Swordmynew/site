@@ -74,40 +74,46 @@ export const SIDEBAR_GROUPS = [
     ]
   },
   {
-    id: 'practice-tools',
-    label: '练习与工具',
+    id: 'quick-practice',
+    label: '快速练习',
     items: [
       {
         name: 'quiz',
         path: '/quiz',
         label: '练习场',
         icon: 'navQuiz',
-        crumbParent: '练习与工具',
+        crumbParent: '快速练习',
         title: '练习场 · ML 研习手册'
-      },
-      {
-        name: 'cheatsheet',
-        path: '/cheatsheet',
-        label: '速查手册',
-        icon: 'navCheatsheet',
-        crumbParent: '练习与工具',
-        title: '速查手册 · ML 研习手册'
       },
       {
         name: 'cards',
         path: '/cards',
         label: '概念卡片',
         icon: 'navCards',
-        crumbParent: '练习与工具',
+        crumbParent: '快速练习',
         title: '概念卡片 · ML 研习手册'
-      },
+      }
+    ]
+  },
+  {
+    id: 'practical-tools',
+    label: '实用工具',
+    items: [
       {
         name: 'progress',
         path: '/progress',
         label: '学习档案',
         icon: 'navProgress',
-        crumbParent: '练习与工具',
+        crumbParent: '实用工具',
         title: '学习档案 · ML 研习手册'
+      },
+      {
+        name: 'cheatsheet',
+        path: '/cheatsheet',
+        label: '速查手册',
+        icon: 'navCheatsheet',
+        crumbParent: '实用工具',
+        title: '速查手册 · ML 研习手册'
       }
     ]
   }
@@ -138,6 +144,15 @@ export const ROUTE_LIST = [
     crumbParent: '全部教程',
     crumbParentPath: '/learning-path/tutorials',
     title: '章节教程 · ML 研习手册'
+  },
+  {
+    name: 'blog',
+    path: '/blog',
+    label: '个人博客',
+    activeNav: 'blog',
+    crumbParent: 'ML 研习手册',
+    crumbParentPath: '/home',
+    title: '个人博客 · ML 研习手册'
   },
   {
     name: 'register',

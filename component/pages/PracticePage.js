@@ -23,7 +23,7 @@ export function PracticeLayout() {
     null,
     h(
       'nav',
-      { className: 'subroute-tabs', 'aria-label': '动手实践子路由导航' },
+      { className: 'subroute-tabs', 'aria-label': '动手实践导航' },
       SUB_TABS.map((tab) =>
         h(
           Link,
@@ -78,7 +78,7 @@ export function PracticeIndex() {
           'div',
           { className: 'hub-card-top' },
           h('span', { className: 'hub-icon' }, h(Icon, { name: 'code' })),
-          h('span', { className: 'chip accent' }, '子路由 · /practice/labs')
+          h('span', { className: 'chip accent' }, '动手编码 · 即跑即看')
         ),
         h('h2', null, '代码实验'),
         h('p', null, `${LABS.length} 个可直接运行的 Python 实验（${numpyCount} 个纯 NumPy + ${torchCount} 个 PyTorch），全部附实测运行输出、源码下载与进阶挑战。`),
@@ -98,7 +98,7 @@ export function PracticeIndex() {
           'div',
           { className: 'hub-card-top' },
           h('span', { className: 'hub-icon' }, h(Icon, { name: 'rocket' })),
-          h('span', { className: 'chip accent' }, '子路由 · /practice/projects')
+          h('span', { className: 'chip accent' }, '综合交付 · 完整闭环')
         ),
         h('h2', null, '项目实战'),
         h('p', null, `${PROJECTS.length} 条循序渐进的完整实战路线（表格分类、视觉 CNN、文本与小型 Transformer），配任务拆解、交付清单与自评量规。`),
