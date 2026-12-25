@@ -493,7 +493,7 @@
       topic._pages > 0 ? `<span><b>${topic._pages}</b> 页课件</span>` : '<span>原创拓展</span>',
       `<span>约 <b>${topic.minutes || 35}</b> 分钟</span>`
     ].filter(Boolean).join('<span class="dot"></span>');
-    return `<a class="topic-card" href="#/topic/${topic.id}" style="--c:${topic.accent || '#3158f5'};--soft:${topic.soft || '#edf1ff'}">
+    return `<a class="topic-card" href="#/topic/${topic.id}" style="--c:${topic.accent || '#9d3c2e'};--soft:${topic.soft || '#f1e2d8'}">
       <div class="topic-card-top">
         <span class="topic-index">第 ${topic.number} 章 · ${escapeHtml(m.label)}</span>
         <span class="topic-family">${escapeHtml(topic.level || topic.family || '教程')}</span>
@@ -539,12 +539,13 @@
     }).join('');
     return `
       <section class="hero hero-learn">
+        <div class="hero-edition"><span>ML 研习手册 <i>· Field Notes</i></span><span>第一辑 / Vol. 01 · 2026</span></div>
         <div class="hero-copy">
-          <div class="hero-kicker"><i></i>Learn by building · 零基础友好</div>
-          <h1>从零开始，<br>系统学会<span class="mark">机器学习与深度学习</span>。</h1>
-          <p class="hero-desc">不是先背结论，而是先写代码、看懂直觉，再一步步理解模型。沿着 <strong>${TOPICS.length} 章教程、${LABS.length} 个代码实验和 ${PROJECTS.length} 个项目</strong>，把公式变成真正会用的能力。</p>
+          <div class="hero-kicker"><i></i>一本写给零基础学习者的机器学习手帖</div>
+          <h1>从零开始，<br>把机器学习<span class="mark">真正学懂</span>，<br>再亲手跑通。</h1>
+          <p class="hero-desc">先听一个生动的比方，再看清准确的定义，最后把每一步落到纸上和代码里。沿着 <strong>${TOPICS.length} 章循序渐进的讲解、${LABS.length} 个亲手能跑通的实验和 ${PROJECTS.length} 个从问题出发的项目</strong>，一步一步来，不跳步。</p>
           <div class="hero-actions">
-            <a class="btn btn-primary btn-lg" href="#/topic/${TOPICS[0].id}">${isStarted ? '回到学习进度' : '从第一课开始'} ${icon('arrowRight')}</a>
+            <a class="btn btn-primary btn-lg" href="#/topic/${TOPICS[0].id}">${isStarted ? '回到学习进度' : '翻开第一课'} ${icon('arrowRight')}</a>
             <a class="btn btn-ghost btn-lg" href="#/roadmap">${icon('compass')} 查看完整学习路线</a>
           </div>
           <div class="hero-proof"><span>${icon('checkCircle')} 不需要先学完高数</span><span>${icon('checkCircle')} 关键概念都有可运行代码</span><span>${icon('checkCircle')} 完全离线可用</span></div>
@@ -555,8 +556,8 @@
             <pre><code class="language-python">${escapeHtml(heroCode)}</code></pre>
             <div class="code-runbar"><span><i></i> 运行成功</span><span>loss 14.2 → 0.06</span></div>
           </div>
-          <div class="learn-float float-one">${icon('play')} 边学，边写</div>
-          <div class="learn-float float-two">${icon('rocket')} 做出第一个模型</div>
+          <div class="learn-float float-one">${icon('play')} 批注 01 · 边学，边写</div>
+          <div class="learn-float float-two">${icon('rocket')} 批注 02 · 先跑通，再推导</div>
         </div>
       </section>
 
@@ -604,7 +605,7 @@
       </section>
 
       <section class="home-cta">
-        <div><div class="eyebrow">Learn → Build → Show</div><h2>最好的学习方式，是马上动手。</h2><p>读到不会的地方，回到对应小节；学完一个模型，就在实验里从零实现它。最后选一个项目，把整个流程独立走一遍。</p></div>
+        <div><div class="eyebrow">Learn → Build → Show</div><h2>最好的学习方式，<br>是马上动手。</h2><p>读到不会的地方，回到对应小节；学完一个模型，就在实验里从零实现它。最后选一个项目，把整个流程独立走一遍。</p></div>
         <div class="home-cta-actions"><a class="btn btn-lime btn-lg" href="#/labs">${icon('code')} 去代码实验室</a><a class="btn btn-ghost btn-lg" href="#/projects">${icon('rocket')} 浏览实战项目</a></div>
       </section>
     `;
@@ -674,7 +675,7 @@
     const labCards = LABS.map((lab, i) => {
       const t = lab._topic || TOPIC_MAP[lab.topicId];
       const m = t ? moduleOf(t) : { label: '拓展' };
-      return `<article class="lab-preview" style="--c:${t?.accent || '#3158f5'};--soft:${t?.soft || '#edf1ff'}">
+      return `<article class="lab-preview" style="--c:${t?.accent || '#9d3c2e'};--soft:${t?.soft || '#f1e2d8'}">
         <div class="lab-preview-head"><span class="lab-preview-no">LAB ${pad2(i + 1)}</span><span class="chip accent">${escapeHtml(m.label)}</span>${lab.verified ? '<span class="lab-verified">已实测运行</span>' : ''}</div>
         <h2>${escapeHtml(lab.title)}</h2>
         <p>${escapeHtml(lab.summary)}</p>
@@ -726,8 +727,8 @@
   function renderTopic(topic) {
     const p = topicProgress(topic);
     const m = moduleOf(topic);
-    const accent = topic.accent || '#3158f5';
-    const soft = topic.soft || '#edf1ff';
+    const accent = topic.accent || '#9d3c2e';
+    const soft = topic.soft || '#f1e2d8';
     const sections = topic.sections || [];
     const topicLabs = LABS.filter((l) => l.topicId === topic.id);
     const guidesHtml = (topic.sourceGuides || []).map((sg, i) => renderSourceGuide(sg, i)).join('');
@@ -846,7 +847,7 @@
     const t = lab._topic || TOPIC_MAP[lab.topicId] || {};
     const done = Boolean(progress.labs[lab.id]);
     const steps = (lab.steps || []).map((s) => `<li>${escapeHtml(s)}</li>`).join('');
-    return `<article class="lab-card" id="lab-${lab.id}" style="--c:${t.accent || '#3158f5'};--soft:${t.soft || '#edf1ff'}">
+    return `<article class="lab-card" id="lab-${lab.id}" style="--c:${t.accent || '#9d3c2e'};--soft:${t.soft || '#f1e2d8'}">
       <div class="lab-card-head">
         <div><div class="eyebrow">Hands-on · 动手实验</div><h2>${escapeHtml(lab.title)}</h2><p>${escapeHtml(lab.summary)}</p></div>
         <button type="button" class="btn btn-sm ${done ? 'lab-done' : 'btn-dark'}" data-action="toggle-lab" data-lab="${lab.id}">${done ? icon('check') + ' 实验已完成 · 点击取消' : icon('checkCircle') + ' 标记实验完成'}</button>
@@ -950,15 +951,15 @@
       if (Math.abs(hw) <= 4) hist.push(hw);
       hw = hw - lr * 2 * hw;
     }
-    const trail = hist.map((v, i) => `<circle cx="${mapX(v).toFixed(1)}" cy="${mapY(v * v).toFixed(1)}" r="${i === hist.length - 1 ? 6 : 3.5}" fill="${i === hist.length - 1 ? '#ff7a59' : '#3158f5'}" stroke="#fff" stroke-width="${i === hist.length - 1 ? 2.5 : 1.3}" opacity="${0.35 + 0.65 * (i + 1) / Math.max(1, hist.length)}"/>`).join('');
+    const trail = hist.map((v, i) => `<circle cx="${mapX(v).toFixed(1)}" cy="${mapY(v * v).toFixed(1)}" r="${i === hist.length - 1 ? 6 : 3.5}" fill="${i === hist.length - 1 ? '#d2a043' : '#2d6a59'}" stroke="#fcf8ef" stroke-width="${i === hist.length - 1 ? 2.5 : 1.3}" opacity="${0.35 + 0.65 * (i + 1) / Math.max(1, hist.length)}"/>`).join('');
     const visible = Math.abs(w) <= 4;
-    const currentPoint = `<circle cx="${mapX(w).toFixed(1)}" cy="${mapY(w * w).toFixed(1)}" r="7" fill="#ff7a59" stroke="#fff" stroke-width="3"/><text x="${Math.min(W - 100, Math.max(55, mapX(w) + 11)).toFixed(1)}" y="${Math.max(28, mapY(w * w) - 9).toFixed(1)}" fill="#c24e30" font-size="12" font-weight="800">w = ${fmtNum(w, 2)}</text>`;
+    const currentPoint = `<circle cx="${mapX(w).toFixed(1)}" cy="${mapY(w * w).toFixed(1)}" r="7" fill="#d2a043" stroke="#1c292b" stroke-width="2.5"/><text x="${Math.min(W - 100, Math.max(55, mapX(w) + 11)).toFixed(1)}" y="${Math.max(28, mapY(w * w) - 9).toFixed(1)}" fill="#782a20" font-size="12" font-weight="800">w = ${fmtNum(w, 2)}</text>`;
     const panelClass = !visible || (Number.isFinite(w) && w * w > 16) ? 'danger' : Math.abs(2 * w * lr) > Math.abs(w) ? 'warn' : 'ok';
     const verdict = !visible ? '已经跳出视野：学习率太大，参数震荡发散。' : steps === 0 ? '从 w=3 开始。调好学习率，点“走一步”。' : (Math.abs(w) < 0.05 ? '已经接近谷底 w=0，损失几乎为 0。' : '还在下山。观察每一步 w 的变化，再看看 f(w)。');
     return `<section class="visual-lab" aria-labelledby="gd-visual-title">
-      <div class="visual-head"><div><div class="eyebrow">Interactive · 动动看</div><h2 id="gd-visual-title">学习率怎样影响梯度下降？</h2><p>蓝点是走过的位置，橙点是当前位置。目标是最小化 f(w)=w²，梯度为 2w。</p></div><span class="chip accent">交互图解</span></div>
+      <div class="visual-head"><div><div class="eyebrow">Interactive · 动动看</div><h2 id="gd-visual-title">学习率怎样影响梯度下降？</h2><p>深绿点是走过的位置，金点是当前位置。目标是最小化 f(w)=w²，梯度为 2w。</p></div><span class="chip accent">交互图解</span></div>
       <div class="visual-body">
-        <div class="visual-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="二次函数 w 平方的曲线和梯度下降的当前位置"><line x1="${margin.l}" y1="${H - margin.b}" x2="${W - margin.r}" y2="${H - margin.b}" stroke="#d6d0c4"/><line x1="${mapX(0)}" y1="${margin.t}" x2="${mapX(0)}" y2="${H - margin.b}" stroke="#e4ded3" stroke-dasharray="4 5"/><path d="${curve}" fill="none" stroke="#3158f5" stroke-width="3.5" stroke-linecap="round"/>${trail}${currentPoint}<text x="${W - 22}" y="${H - 9}" text-anchor="end" font-size="11" fill="#8a93a2">w</text><text x="10" y="15" font-size="11" fill="#8a93a2">f(w)</text></svg></div>
+        <div class="visual-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="二次函数 w 平方的曲线和梯度下降的当前位置"><line x1="${margin.l}" y1="${H - margin.b}" x2="${W - margin.r}" y2="${H - margin.b}" stroke="#d6c9b5"/><line x1="${mapX(0)}" y1="${margin.t}" x2="${mapX(0)}" y2="${H - margin.b}" stroke="#e0d3be" stroke-dasharray="4 5"/><path d="${curve}" fill="none" stroke="#2d6a59" stroke-width="3.5" stroke-linecap="round"/>${trail}${currentPoint}<text x="${W - 22}" y="${H - 9}" text-anchor="end" font-size="11" fill="#817762">w</text><text x="10" y="15" font-size="11" fill="#817762">f(w)</text></svg></div>
         <div class="visual-panel">
           <div class="visual-control"><label for="gd-lr">学习率 α = <b>${lr.toFixed(2)}</b></label><input id="gd-lr" type="range" min="0.01" max="1.2" step="0.01" value="${lr}" data-visual="gd-lr"></div>
           <div class="visual-metrics three"><div><span>当前 w</span><strong>${fmtNum(w, 3)}</strong></div><div><span>f(w)=w²</span><strong>${fmtNum(w * w, 3)}</strong></div><div><span>梯度 2w</span><strong>${fmtNum(2 * w, 3)}</strong></div></div>
@@ -1050,12 +1051,12 @@
       truth += `${i ? ' L' : 'M'} ${mx(x).toFixed(2)} ${my(Math.sin(2 * Math.PI * x)).toFixed(2)}`;
       fit += `${i ? ' L' : 'M'} ${mx(x).toFixed(2)} ${my(polyPredict(coef, x)).toFixed(2)}`;
     }
-    const points = train.map((p) => `<circle cx="${mx(p.x).toFixed(1)}" cy="${my(p.y).toFixed(1)}" r="4" fill="#ff7a59" stroke="#fff" stroke-width="1.2"/>`).join('');
+    const points = train.map((p) => `<circle cx="${mx(p.x).toFixed(1)}" cy="${my(p.y).toFixed(1)}" r="4" fill="#b87845" stroke="#fcf8ef" stroke-width="1.2"/>`).join('');
     const verdict = deg <= 1 ? ['high-bias', '高偏差：模型太简单，连真实波动都没有跟上（欠拟合）。'] : deg >= 10 ? ['high-variance', '高方差：曲线为了穿过每个训练点而剧烈弯曲（过拟合）。'] : deg <= 7 ? ['balanced', '复杂度较合适：既有足够弹性，又没有追逐每个噪声点。'] : ['warn', '开始变复杂：训练误差继续降，但验证误差可能准备回升。'];
     return `<section class="visual-lab" aria-labelledby="bv-visual-title">
-      <div class="visual-head"><div><div class="eyebrow">Interactive · 动动看</div><h2 id="bv-visual-title">模型复杂度怎样改变偏差与方差？</h2><p>橙点是带噪声的训练数据，蓝线是当前多项式拟合，虚线是真实规律 sin(2πx)。拖动次数，比较训练误差与验证误差。</p></div><span class="chip accent">交互图解</span></div>
+      <div class="visual-head"><div><div class="eyebrow">Interactive · 动动看</div><h2 id="bv-visual-title">模型复杂度怎样改变偏差与方差？</h2><p>赭色点是带噪声的训练数据，朱红线是当前多项式拟合，虚线是真实规律 sin(2πx)。拖动次数，比较训练误差与验证误差。</p></div><span class="chip accent">交互图解</span></div>
       <div class="visual-body">
-        <div class="visual-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="不同多项式次数对带噪声正弦数据的拟合曲线"><line x1="${m.l}" y1="${my(0)}" x2="${W - m.r}" y2="${my(0)}" stroke="#e2dcd1"/><path d="${truth}" fill="none" stroke="#9b8d76" stroke-width="1.8" stroke-dasharray="5 5"/><path d="${fit}" fill="none" stroke="#3158f5" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>${points}</svg></div>
+        <div class="visual-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="不同多项式次数对带噪声正弦数据的拟合曲线"><line x1="${m.l}" y1="${my(0)}" x2="${W - m.r}" y2="${my(0)}" stroke="#d7c9b4"/><path d="${truth}" fill="none" stroke="#9b8d76" stroke-width="1.8" stroke-dasharray="5 5"/><path d="${fit}" fill="none" stroke="#9d3c2e" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>${points}</svg></div>
         <div class="visual-panel">
           <div class="visual-control"><label for="bv-degree">多项式次数 d = <b>${deg}</b></label><input id="bv-degree" type="range" min="0" max="12" step="1" value="${deg}" data-visual="bv-degree"><div class="range-ends"><span>常数（最简单）</span><span>12 次（最复杂）</span></div></div>
           <div class="visual-metrics two"><div><span>训练 MSE</span><strong>${trainMse.toFixed(polyMse(coef, train) < 0.1 ? 4 : 3)}</strong></div><div><span>验证 MSE</span><strong>${valMse.toFixed(4)}</strong></div></div>
@@ -1095,8 +1096,8 @@
       row.forEach((w, j) => {
         const blocked = w === 0;
         const alpha = blocked ? 0 : 0.08 + w * 0.88;
-        const color = w > 0.45 ? '#fff' : '#172847';
-        grid += `<div class="attn-cell ${blocked ? 'blocked' : ''}" style="background:rgba(49,88,245,${alpha.toFixed(2)});color:${color}" title="${escapeHtml(ATTN_TOKENS[i])} 对 ${escapeHtml(ATTN_TOKENS[j])} 的权重 ${w.toFixed(3)}">${blocked ? '×' : w < 0.005 ? '<.01' : w.toFixed(2)}</div>`;
+        const color = w > 0.45 ? '#fcf6e8' : '#1c292b';
+        grid += `<div class="attn-cell ${blocked ? 'blocked' : ''}" style="background:rgba(45,106,89,${alpha.toFixed(2)});color:${color}" title="${escapeHtml(ATTN_TOKENS[i])} 对 ${escapeHtml(ATTN_TOKENS[j])} 的权重 ${w.toFixed(3)}">${blocked ? '×' : w < 0.005 ? '<.01' : w.toFixed(2)}</div>`;
       });
     });
     return `<section class="visual-lab" aria-labelledby="attn-visual-title">
@@ -1423,7 +1424,7 @@
     if (pct >= 90) { headline = '很棒，这一组知识点你已经能辨析了。'; sub = '试着用自己的话解释一遍为什么，或者去代码实验把它实现出来，理解会更牢。'; }
     else if (pct >= 75) { headline = '掌握得不错，再把少数模糊点弄清楚。'; sub = '大部分判断都准确。剩下几道正好指出下一小步该学什么，别急着跳过。'; }
     else if (pct >= 60) { headline = '已经上路，再补几个关键概念。'; sub = '建议先读“待巩固”题目的思路，再回到对应章节和代码实验，最后重做一遍。'; }
-    const ringColor = pct >= 80 ? '#16856a' : pct >= 60 ? '#3158f5' : '#ff7a59';
+    const ringColor = pct >= 80 ? '#2d6a59' : pct >= 60 ? '#386577' : '#b25d3c';
     const items = qz.results.map((res, i) => {
       const q = qz.questions[i];
       const t = TOPIC_MAP[q.topicId];
@@ -1512,10 +1513,10 @@
   }
   function renderProgress() {
     const s = overallStats();
-    let headline = '从第一课开始，把每一步都算数。';
-    if (s.mastery >= 82) headline = '学得很扎实，去项目里检验一下。';
-    else if (s.mastery >= 45) headline = '节奏不错，继续读、写、练。';
-    else if (s.completed > 0) headline = '已经开始了，保持这个节奏。';
+    let headline = '从第一课开始，<br>把每一步都算数。';
+    if (s.mastery >= 82) headline = '学得很扎实，<br>去项目里检验一下。';
+    else if (s.mastery >= 45) headline = '节奏不错，<br>继续读、写、练。';
+    else if (s.completed > 0) headline = '已经开始了，<br>保持这个节奏。';
     const donePct = TOPICS.length ? Math.round((s.completed / TOPICS.length) * 100) : 0;
     const labsPct = LABS.length ? Math.round((s.labsDone / LABS.length) * 100) : 0;
     const cardsPct = ALL_CARDS.length ? Math.round((s.cardsKnown / ALL_CARDS.length) * 100) : 0;

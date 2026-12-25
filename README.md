@@ -2,21 +2,25 @@
 
 **一份写给零基础学习者的系统机器学习与深度学习教程网站。**
 
-从第一行 Python 代码开始，沿着直观比喻、准确概念、详细讲解、公式例题、分点总结的路径，一步步走到经典模型、PyTorch、Transformer、生成模型、强化学习与 MLOps。网站完全静态、无需登录、不依赖外部 CDN，纯浏览器即可阅读和互动。若要访问外部域名，可以访问naiwa.hampion.it.com。
+从第一行 Python 代码开始，沿着直观比喻、准确概念、详细讲解、公式例题、分点总结的路径，一步步走到经典模型、PyTorch、Transformer、生成模型、强化学习与 MLOps。网站完全静态、无需登录、不依赖外部 CDN，纯浏览器即可阅读和互动。若要访问外部域名，可以访问 [naiwa.hampion.it.com](https://naiwa.hampion.it.com)。
 
-[![在线学习](https://img.shields.io/badge/GitHub%20Pages-开始学习-3158f5?style=flat-square)](https://swordmynew.github.io/site/)
-[![25 章](https://img.shields.io/badge/内容-25%20章-d94f67?style=flat-square)](#-学习路线)
-[![173 节](https://img.shields.io/badge/精讲-173%20节-7252c7?style=flat-square)](#-讲解方式)
-[![21 个实验](https://img.shields.io/badge/实验-21%20个-16856a?style=flat-square)](#-代码实验室)
-[![License MIT](https://img.shields.io/badge/License-MIT-9b791a?style=flat-square)](LICENSE)
+[![在线学习](https://img.shields.io/badge/GitHub%20Pages-开始学习-9d3c2e?style=flat-square)](https://swordmynew.github.io/site/)
+[![25 章](https://img.shields.io/badge/内容-25%20章-9d3c2e?style=flat-square)](#-学习路线)
+[![173 节](https://img.shields.io/badge/精讲-173%20节-5f4f7a?style=flat-square)](#-讲解方式)
+[![21 个实验](https://img.shields.io/badge/实验-21%20个-2d6a59?style=flat-square)](#-代码实验室)
+[![License MIT](https://img.shields.io/badge/License-MIT-7d682b?style=flat-square)](LICENSE)
 
 <p align="center">
   <a href="https://swordmynew.github.io/site/"><strong>🌐 打开在线学习网站</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://naiwa.hampion.it.com"><strong>🏠 外部域名</strong></a>
   &nbsp;·&nbsp;
   <a href="downloads/ML-Study-Handbook.zip"><strong>⬇️ 下载离线压缩包</strong></a>
 </p>
 
 ![ML 研习手册学习首页](previews/home.png)
+
+> **设计语言 · 学刊版**：把界面从常见的科技落地页改成一本可以翻阅的机器学习手帖。侧栏像纸面目录，首页像创刊号封面，课程卡像索引条目，蓝图、例题和总结都落在纸页上；动效只负责引导视线，不抢内容。完整主题位于 [`editorial.css`](editorial.css)。
 
 ## ✨ 这个项目有什么
 
@@ -31,6 +35,7 @@
 | **项目实战** | 3 个完整项目：客户流失预测、手写数字 CNN、文本分类与小型 Transformer |
 | **交互图解** | 3 个原生 JS/SVG 图解：梯度下降、偏差—方差、注意力与因果掩码 |
 | **练习与工具** | 269 道带解析练习、395 张概念卡片、245 条公式与速查、16 个符号解释、3 套学习计划、8 个新手 FAQ |
+| **学刊版视觉** | 暖纸底色、衬线标题、朱砂红与赭石强调、细线分栏与书刊式目录；保留克制动效与完整离线体验 |
 | **贴心阅读体验** | 阅读进度条、回到顶部、章节编号、移动端折叠目录、上下章导航、全文搜索 |
 | **技术特点** | 零构建纯静态；使用 `localStorage` 保存学习进度；无需后端、账号或外部 CDN |
 
@@ -134,7 +139,7 @@ python assets/labs/11_pytorch_mlp_lab.py
 
 ### 直接在线学习
 
-访问 **[swordmynew.github.io/site](https://swordmynew.github.io/site/)**。推荐桌面端获得最佳交互体验，手机端同样完整适配。
+访问 **[swordmynew.github.io/site](https://swordmynew.github.io/site/)**，也可以通过外部域名 **[naiwa.hampion.it.com](https://naiwa.hampion.it.com)** 进入。推荐桌面端获得最佳交互体验，手机端同样完整适配。
 
 ### 离线使用
 
@@ -162,6 +167,7 @@ python -m http.server 8080
 .
 ├── index.html                 单页应用外壳
 ├── styles.css                 全部界面与响应式、打印样式
+├── editorial.css              学刊版主题：暖纸、衬线、朱砂与赭石、细线排版
 ├── app.js                     路由、搜索、学习记录、交互图解与学习档案逻辑
 ├── favicon.svg                站点图标
 ├── .nojekyll                  GitHub Pages 静态文件直出
@@ -185,13 +191,13 @@ python -m http.server 8080
 - **练习**：269 道练习均有有效答案与解析，固定随机种子打乱选项。
 - **代码**：21/21 个实验真实执行成功并捕获输出；全部实验在页面内可复制、下载。
 - **交互**：梯度下降、偏差—方差、注意力热图均通过点击、滑块和状态切换验证。
-- **浏览器回归**：189 项端到端检查全部通过，覆盖桌面与 14 个移动端路由，0 JavaScript 错误、0 失败资源请求、无横向溢出。
+- **浏览器回归**：194 项端到端检查全部通过，覆盖桌面与 14 个移动端路由，0 JavaScript 错误、0 失败资源请求、无横向溢出；包含学刊主题加载、配色与低饱和章节强调色断言。
 - **离线**：核心阅读、代码、公式、图片、交互不依赖网络。
 
 <details>
 <summary>查看完整测试范围</summary>
 
-25 章逐章渲染与结构检查；173 节生动开场、分点总结与正文完整性；所有公式与习题；21 个实验目录与下载；代码复制；实验完成记录；3 个项目；概念卡片翻转与记忆；完整练习流程；速查手册与符号词典；搜索建议与结果；阅读进度、上下章导航；学习档案；移动端首页、路线、课程、实验、项目、章节、卡片、练习、速查与档案页面。
+25 章逐章渲染与结构检查；173 节生动开场、分点总结与正文完整性；所有公式与习题；21 个实验目录与下载；代码复制；实验完成记录；3 个项目；概念卡片翻转与记忆；完整练习流程；速查手册与符号词典；搜索建议与结果；阅读进度、上下章导航；学习档案；学刊版主题样式表加载、配色变量、衬线标题、卷首栏与章节低饱和色板；移动端首页、路线、课程、实验、项目、章节、卡片、练习、速查与档案页面。
 
 </details>
 
