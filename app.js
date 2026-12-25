@@ -254,10 +254,36 @@
     document.body.classList.toggle('no-scroll', Boolean(document.body.classList.contains('nav-open') || ui.searchOpen));
   }
 
+  let artObserver;
   function renderRoute(options = {}) {
     const route = parseHash();
     const preserveScroll = Boolean(options.preserveScroll);
     lastRoute = route;
+    const cover = $('#cover');
+    const isHome = route.name === 'home';
+    document.body.classList.toggle('is-home', isHome);
+    const isChapter = route.name === 'topic' && Boolean(TOPIC_MAP[route.param]);
+    document.body.classList.toggle('is-chapter', isChapter);
+    const collection = ['tutorials', 'labs', 'projects', 'cards', 'quiz', 'cheatsheet', 'progress'].includes(route.name);
+    document.body.classList.toggle('is-atlas', isHome || route.name === 'roadmap' || isChapter || collection);
+    document.body.classList.toggle('is-collection', collection);
+    document.body.dataset.page = route.name;
+    cover.hidden = !isHome;
+    if (isHome && !cover.dataset.loaded) {
+      cover.dataset.loaded = 'true';
+      const webgl = $('#swarm').getContext('webgl2', {alpha: false, antialias: true, preserveDrawingBuffer: true});
+      if (webgl) {
+        for (const file of ['scene', 'render', 'world', 'controls']) {
+          const script = document.createElement('script');
+          script.src = 'orbit/' + file + '.js';
+          script.async = false;
+          document.body.append(script);
+        }
+      } else {
+        cover.classList.add('still');
+      }
+    }
+
     if (scrollSpy) { scrollSpy.disconnect(); scrollSpy = null; }
 
     if (!VALID_ROUTES.includes(route.name)) {
@@ -278,12 +304,12 @@
     let activeNav = route.name;
     let title = 'ML 研习手册 · 从零学习机器学习与深度学习';
 
-    if (route.name === 'home') {
+    if (isHome) {
       html = renderHome();
       crumb = '<span class="crumb-parent">ML 研习手册</span><span class="sep">/</span><strong>学习首页</strong>';
       activeNav = 'home';
     } else if (route.name === 'roadmap') {
-      html = renderRoadmap();
+      html = renderRoadmap(route.query.stage);
       crumb = '<span class="crumb-parent">学习路径</span><span class="sep">/</span><strong>学习路线</strong>';
       activeNav = 'roadmap'; title = '学习路线 · ML 研习手册';
     } else if (route.name === 'tutorials') {
@@ -300,6 +326,11 @@
       activeNav = 'projects'; title = '项目实战 · ML 研习手册';
     } else if (route.name === 'topic') {
       const topic = TOPIC_MAP[route.param];
+      if (progress.lastTopic !== topic.id) {
+        progress.lastTopic = topic.id;
+        progress.lastAt = Date.now();
+        saveProgress();
+      }
       html = renderTopic(topic);
       crumb = `<a class="crumb-parent" href="#/tutorials">全部教程</a><span class="sep">/</span><strong>${escapeHtml(topic.shortTitle || topic.title)}</strong>`;
       activeNav = 'tutorials';
@@ -328,6 +359,14 @@
 
     const main = $('#main');
     main.innerHTML = `<div class="view view-enter"><div class="container">${html}</div></div>`;
+    const art = main.querySelector('.folio-art');
+    artObserver?.disconnect();
+    artObserver = art && drawFolio(art);
+    for (const link of $$('.cover-nav a')) {
+      if (link.hash === '#/' + (isChapter ? 'tutorials' : route.name)) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+    $('.cover-nav .practice-nav').classList.toggle('current', ['quiz', 'cards', 'cheatsheet'].includes(route.name));
     $('#crumb').innerHTML = crumb;
     document.title = title;
     $$('.nav-link').forEach((a) => {
@@ -337,6 +376,7 @@
     });
     updateShell(route, null);
     closeMobileNav();
+    $('.cover-nav .practice-nav').open = false;
 
     if (!preserveScroll) window.scrollTo({ top: 0, behavior: 'instant' });
     afterRender(route);
@@ -381,7 +421,7 @@
       setupScrollSpy();
       if (route.query.s != null && /^\d+$/.test(String(route.query.s))) {
         const target = document.getElementById(`sec-${route.query.s}`);
-        if (target) requestAnimationFrame(() => target.scrollIntoView({ behavior: 'auto', block: 'start' }));
+        if (target) requestAnimationFrame(() => target.scrollIntoView({ behavior: 'instant', block: 'start' }));
       }
       if (route.query.src) {
         const target = document.getElementById(`src-${route.query.src}`);
@@ -397,6 +437,9 @@
           target.classList.add('lab-focus');
         });
       }
+    }
+    if (route.name === 'roadmap' && route.query.stage) {
+      document.getElementById('stage-' + route.query.stage)?.scrollIntoView({behavior: 'instant'});
     }
     if (route.name === 'cheatsheet' && route.query.topic) {
       const target = document.getElementById(`cheat-${route.query.topic}`);
@@ -458,7 +501,10 @@
         if (fill) fill.style.width = `${pct.toFixed(1)}%`;
       }
     }
-    if (back) back.hidden = window.scrollY < 560;
+    const home = document.body.classList.contains('is-home');
+    const inScene = home && window.scrollY < $('.scene').offsetHeight * 1.24;
+    document.body.classList.toggle('in-scene', inScene);
+    if (back) back.hidden = window.scrollY < (home ? innerHeight * 1.8 : 560);
   }
 
   function setupScrollSpy() {
@@ -483,30 +529,46 @@
   function moduleOf(topic) {
     return MODULE_MAP[topic.module] || { id: topic.module, number: '', label: topic.family || '教程', english: '', description: '' };
   }
-  function renderTopicCard(topic) {
-    const p = topicProgress(topic);
-    const m = moduleOf(topic);
-    const labCount = LABS.filter((l) => l.topicId === topic.id).length;
-    const facts = [
-      labCount ? `<span><b>${labCount}</b> 个实验</span>` : '',
-      VISUAL_TOPICS.has(topic.id) ? '<span>交互图解</span>' : '',
-      topic._pages > 0 ? `<span><b>${topic._pages}</b> 页课件</span>` : '<span>原创拓展</span>',
-      `<span>约 <b>${topic.minutes || 35}</b> 分钟</span>`
-    ].filter(Boolean).join('<span class="dot"></span>');
-    return `<a class="topic-card" href="#/topic/${topic.id}" style="--c:${topic.accent || '#3158f5'};--soft:${topic.soft || '#edf1ff'}">
-      <div class="topic-card-top">
-        <span class="topic-index">第 ${topic.number} 章 · ${escapeHtml(m.label)}</span>
-        <span class="topic-family">${escapeHtml(topic.level || topic.family || '教程')}</span>
+  function folioHeader(page, label, title, intro, facts, actions, values = []) {
+    return `<header class="folio-hero">
+      <canvas class="folio-art" data-topic="${page}" data-values="${values.join(',')}" aria-hidden="true"></canvas>
+      <div class="folio-copy">
+        <div class="overline">${label}</div>
+        <h1>${title}</h1>
+        <p>${intro}</p>
+        <div class="folio-meta">${facts.join(' <i></i> ')}</div>
+        <div class="chapter-buttons">${actions}</div>
       </div>
-      ${p.done ? `<span class="done-mark" title="已学完本章">${icon('check')}</span>` : ''}
-      <h3>${escapeHtml(topic.title)}</h3>
-      <p class="topic-sub">${escapeHtml(topic.subtitle)}</p>
-      <div class="topic-card-foot">
-        <div class="topic-card-meta">${facts}</div>
-        <div class="topic-card-progress" title="本章进度由已学完、概念卡片与练习情况综合计算">
-          <div class="progress-track"><i style="--p:${p.mastery}%"></i></div><span>${p.mastery}%</span>
-        </div>
+    </header>`;
+  }
+
+  function jumpLink(id, label, primary = true) {
+    return `<button type="button" data-action="jump-to" data-target="${id}" class="${primary ? 'start-link' : 'inline-jump'}">${label} <span aria-hidden="true">↓</span></button>`;
+  }
+
+  function studyLink() {
+    const lesson = TOPIC_MAP[progress.lastTopic] || TOPICS[0];
+    return `<a class="start-link" href="#/topic/${lesson.id}">${progress.lastTopic ? '继续学习' : '从第一章开始'} <span aria-hidden="true">↗</span></a>`;
+  }
+
+  function renderTopicRow(topic) {
+    const state = topicProgress(topic);
+    const labCount = LABS.filter((lab) => lab.topicId === topic.id).length;
+    return `<a class="directory-link" href="#/topic/${topic.id}">
+      <span class="directory-no">${topic.number}</span>
+      <div class="directory-copy">
+        <h2>${escapeHtml(topic.title)}</h2>
+        <p>${escapeHtml(topic.subtitle)}</p>
       </div>
+      <div class="directory-info">
+        <span>${escapeHtml(moduleOf(topic).label)}</span>
+        <span>${topic.minutes} 分钟</span>
+        ${labCount ? `<span>${labCount} 个实验</span>` : ''}
+        ${VISUAL_TOPICS.has(topic.id) ? '<span>交互图解</span>' : ''}
+        <span>${topic._pages ? topic._pages + ' 页课件' : '原创拓展'}</span>
+      </div>
+      <span class="directory-progress">${state.done ? '已学完 ✓' : state.mastery ? '已学 ' + state.mastery + '%' : '未开始'}</span>
+      <span class="directory-arrow" aria-hidden="true">↗</span>
     </a>`;
   }
 
@@ -515,97 +577,42 @@
     const nextTopic = progress.lastTopic && TOPIC_MAP[progress.lastTopic] ? TOPIC_MAP[progress.lastTopic] : TOPICS[0];
     const isStarted = Boolean(progress.lastTopic);
     const featured = ['t18', 't02', 't06', 't08', 't20', 't22'].map((id) => TOPIC_MAP[id]).filter(Boolean);
-    const heroCode = [
-      'import numpy as np',
-      '',
-      'X, y = load_data()',
-      'w = np.zeros((2, 1))',
-      '',
-      'for step in range(100):',
-      '    loss, grad = mse_and_grad(X, y, w)',
-      '    w = w - 0.05 * grad',
-      '',
-      'print(f"loss = {loss:.4f}")'
-    ].join('\n');
-    const moduleCards = MODULES.map((m) => {
-      const list = TOPICS.filter((t) => t.module === m.id);
-      const hours = Math.round(list.reduce((sum, t) => sum + (t.minutes || 0), 0) / 6) / 10;
-      return `<a class="journey-card" href="#/roadmap">
-        <div class="journey-top"><span class="journey-no">${escapeHtml(m.number)}</span><span class="journey-en">${escapeHtml(m.english)}</span></div>
-        <h3>${escapeHtml(m.label)}</h3>
-        <p>${escapeHtml(m.description)}</p>
-        <div class="journey-foot"><span>${list.length} 章 · 约 ${hours} 小时</span>${icon('arrowRight')}</div>
-      </a>`;
-    }).join('');
+    const learn = isStarted ? '继续学习' : '开始学习';
+    for (const link of document.querySelectorAll('[data-start]')) {
+      link.href = '#/topic/' + nextTopic.id;
+      link.innerHTML = learn + '<span aria-hidden="true">↗</span>';
+    }
+    $('#lesson-number').textContent = 'CHAPTER ' + nextTopic.number + '  /  ' + TOPICS.length;
+    $('#lesson-title').textContent = nextTopic.shortTitle || nextTopic.title;
+    $('#lesson-summary').textContent = isStarted
+      ? `已学完 ${s.completed} 章 · 完成 ${s.labsDone} 个实验`
+      : `第 ${nextTopic.number} 章 · 约 ${nextTopic.minutes} 分钟`;
     return `
-      <section class="hero hero-learn">
-        <div class="hero-copy">
-          <div class="hero-kicker"><i></i>Learn by building · 零基础友好</div>
-          <h1>从零开始，<br>系统学会<span class="mark">机器学习与深度学习</span>。</h1>
-          <p class="hero-desc">不是先背结论，而是先写代码、看懂直觉，再一步步理解模型。沿着 <strong>${TOPICS.length} 章教程、${LABS.length} 个代码实验和 ${PROJECTS.length} 个项目</strong>，把公式变成真正会用的能力。</p>
-          <div class="hero-actions">
-            <a class="btn btn-primary btn-lg" href="#/topic/${TOPICS[0].id}">${isStarted ? '回到学习进度' : '从第一课开始'} ${icon('arrowRight')}</a>
-            <a class="btn btn-ghost btn-lg" href="#/roadmap">${icon('compass')} 查看完整学习路线</a>
-          </div>
-          <div class="hero-proof"><span>${icon('checkCircle')} 不需要先学完高数</span><span>${icon('checkCircle')} 关键概念都有可运行代码</span><span>${icon('checkCircle')} 完全离线可用</span></div>
+      <section class="path-index" aria-labelledby="path-heading">
+        <div class="path-heading">
+          <div><div class="overline">LEARNING PATH</div><h2 id="path-heading">学习路线</h2></div>
+          <a class="path-more" href="#/roadmap">完整路线 ${icon('arrowRight')}</a>
         </div>
-        <div class="hero-art learn-art" aria-hidden="true">
-          <div class="code-window">
-            <div class="code-window-top"><span class="code-dots"><i></i><i></i><i></i></span><span class="code-file">gradient_descent.py</span><span class="code-lang">Python</span></div>
-            <pre><code class="language-python">${escapeHtml(heroCode)}</code></pre>
-            <div class="code-runbar"><span><i></i> 运行成功</span><span>loss 14.2 → 0.06</span></div>
-          </div>
-          <div class="learn-float float-one">${icon('play')} 边学，边写</div>
-          <div class="learn-float float-two">${icon('rocket')} 做出第一个模型</div>
+        <div class="path-stats">
+          <span>${TOPICS.length} 章教程</span><span>${DATA.meta.sectionCount} 节精讲</span>
+          <a href="#/labs">${LABS.length} 个代码实验 ↗</a><a href="#/projects">${PROJECTS.length} 个实战项目 ↗</a>
+          <a href="#/progress">已学完 ${s.completed} / ${TOPICS.length} 章</a>
         </div>
+        ${MODULES.map((m) => {
+          const list = TOPICS.filter((t) => t.module === m.id);
+          return `<a class="path-line" href="#/roadmap?stage=${m.id}">
+            <span class="path-number">${m.number}</span>
+            <strong>${escapeHtml(m.label)}</strong>
+            <span class="path-description">${escapeHtml(m.description)}</span>
+            <span class="path-count">${list.length} 章</span>
+            <span class="path-arrow">↗</span>
+          </a>`;
+        }).join('')}
       </section>
-
-      <div class="stats-row" aria-label="学习网站内容统计">
-        <div class="stat-card"><span class="stat-icon">${icon('files')}</span><div><strong>${TOPICS.length}</strong><span>章系统教程 · 6 个阶段</span></div></div>
-        <div class="stat-card"><span class="stat-icon lime">${icon('code')}</span><div><strong>${LABS.length}</strong><span>个可运行代码实验</span></div></div>
-        <div class="stat-card"><span class="stat-icon orange">${icon('rocket')}</span><div><strong>${PROJECTS.length}</strong><span>个从零到交付的项目</span></div></div>
-        <div class="stat-card"><span class="stat-icon green">${icon('layers')}</span><div><strong>${DATA.meta.sectionCount || 0}</strong><span>节精讲 · 从直觉到推导</span></div></div>
-      </div>
-
-      <div class="dashboard-row">
-        <div class="resume-card">
-          <div class="ring" style="--p:${s.mastery}"><div><strong>${s.mastery}%</strong><small>总学习进度</small></div></div>
-          <div class="resume-info">
-            <div class="mini-label">${isStarted ? 'Continue learning' : 'Your first step'}</div>
-            <h3>${isStarted ? '继续学习：' : '从这一章开始：'}${escapeHtml(nextTopic.title)}</h3>
-            <p>${isStarted ? `已学完 ${s.completed}/${TOPICS.length} 章 · 完成 ${s.labsDone}/${LABS.length} 个实验 · 练习 ${s.answered} 题` : `第 ${nextTopic.number} 章 · ${nextTopic.level} · 约 ${nextTopic.minutes} 分钟。零基础从这里开始。`}</p>
-            <a class="btn btn-primary btn-sm" href="#/topic/${nextTopic.id}">${isStarted ? '接着学这一章' : '打开第一课'} ${icon('arrowRight')}</a>
-          </div>
-        </div>
-        <a class="quick-tile lime-tile" href="#/labs">
-          <div class="quick-tile-top"><strong>把公式，<br>变成能跑的代码。</strong>${icon('code')}</div>
-          <div><div class="quick-arrow">代码实验室 ${icon('arrowRight')}</div><small>${LABS.length} 个实验 · 已完成 ${s.labsDone} 个</small></div>
-        </a>
-        <a class="quick-tile orange-tile" href="#/projects">
-          <div class="quick-tile-top"><strong>用一个项目，<br>检验真的学会。</strong>${icon('rocket')}</div>
-          <div><div class="quick-arrow">项目实战 ${icon('arrowRight')}</div><small>表格 · 视觉 · 文本 三条路线</small></div>
-        </a>
-      </div>
-
-      <section aria-labelledby="journey-title" style="margin-top:46px">
-        <div class="section-head">
-          <div><div class="eyebrow">Your learning path</div><h2 id="journey-title">一条清晰的成长路线</h2><p>不必一开始就啃最难的内容。六个阶段，每一步都告诉你“为什么学、先学什么、学完能做什么”。</p></div>
-          <a class="btn btn-outline btn-sm" href="#/roadmap">完整路线与建议节奏 ${icon('arrowRight')}</a>
-        </div>
-        <div class="journey-grid">${moduleCards}</div>
-      </section>
-
-      <section aria-labelledby="featured-title" style="margin-top:50px">
-        <div class="section-head">
-          <div><div class="eyebrow">Start with these</div><h2 id="featured-title">刚开始，先读这几章</h2><p>从写出第一段 NumPy 代码，到训练第一个神经网络；每一章都配了能直接运行的小实验。</p></div>
-          <a class="text-link" href="#/tutorials">查看全部 ${TOPICS.length} 章教程 ${icon('arrowRight')}</a>
-        </div>
-        <div class="topic-grid">${featured.map(renderTopicCard).join('')}</div>
-      </section>
-
-      <section class="home-cta">
-        <div><div class="eyebrow">Learn → Build → Show</div><h2>最好的学习方式，是马上动手。</h2><p>读到不会的地方，回到对应小节；学完一个模型，就在实验里从零实现它。最后选一个项目，把整个流程独立走一遍。</p></div>
-        <div class="home-cta-actions"><a class="btn btn-lime btn-lg" href="#/labs">${icon('code')} 去代码实验室</a><a class="btn btn-ghost btn-lg" href="#/projects">${icon('rocket')} 浏览实战项目</a></div>
+      <section class="shortlist">
+        <h2>推荐章节</h2>
+        <div>${featured.map(t => `<a href="#/topic/${t.id}"><small>${t.number}</small>${escapeHtml(t.shortTitle || t.title)} <span>↗</span></a>`).join('')}</div>
+        <a class="path-more" href="#/tutorials">全部教程 ${icon('arrowRight')}</a>
       </section>
     `;
   }
@@ -613,37 +620,158 @@
   function renderTutorials() {
     const active = ui.topicFilter || 'all';
     const filtered = TOPICS.filter((t) => active === 'all' || t.module === active);
-    const filters = [{ id: 'all', label: `全部教程 · ${TOPICS.length}` }, ...MODULES.map((m) => ({ id: m.id, label: m.label }))];
-    return `<div class="mode-head">
-      <div><div class="eyebrow">Curriculum · 25 chapters</div><h1>全部教程</h1><p>25 章按学习顺序编排：零基础先修 → 机器学习基础 → 经典模型 → 深度学习 → 强化学习 → 工程与责任。每一章都可以独立阅读与动手。</p></div>
-      <div class="mode-head-side"><span class="chip accent">${icon('layers')} ${TOPICS.length} 章 · ${DATA.meta.sectionCount || 0} 节</span></div>
-    </div>
+    const filters = [{ id: 'all', label: `全部 · ${TOPICS.length}` }, ...MODULES.map((m) => ({ id: m.id, label: m.label }))];
+    const head = folioHeader('tutorials', 'COURSE LIBRARY', '全部教程',
+      '按学习阶段浏览课程，或接着上次的章节往下读。',
+      [`${MODULES.length} 个阶段`, `${TOPICS.length} 章教程`, `${DATA.meta.sectionCount} 节精讲`],
+      studyLink() + jumpLink('course-index', '按阶段筛选', false),
+      [MODULES.findIndex(m => m.id === active)]);
+    return `${head}
+    <section id="course-index" class="directory" aria-label="教程目录" tabindex="-1">
     <div class="filter-row tutorial-filters" role="group" aria-label="按学习阶段筛选教程">
       ${filters.map((f) => `<button type="button" class="filter-chip ${active === f.id ? 'active' : ''}" data-action="filter-topics" data-phase="${f.id}" aria-pressed="${active === f.id}">${escapeHtml(f.label)}</button>`).join('')}
     </div>
-    <p class="filter-summary">正在显示 ${filtered.length} 章。${active === 'all' ? '建议按从上到下的顺序学习。' : '学完本章后，可在学习路线里回到主线。'}</p>
-    <div class="topic-grid">${filtered.map(renderTopicCard).join('')}</div>`;
+      <div class="topic-rows">${filtered.map(renderTopicRow).join('')}</div>
+    </section>`;
   }
 
-  function renderRoadmap() {
+  // Project a folded sheet for the learning path and an ordered NumPy volume for chapter one.
+  function drawFolio(canvas) {
+    const ctx = canvas.getContext('2d');
+    const wave = canvas.dataset.shape === 'wave';
+    const array = canvas.dataset.shape === 'array';
+    const points = [];
+    if (array) {
+      const n = 13;
+      for (let z = 0; z < n; z++) {
+        for (let y = 0; y < n; y++) {
+          for (let x = 0; x < n; x++) {
+            points.push([x / 6 - 1, y / 6 - 1, z / 6 - 1]);
+          }
+        }
+      }
+    } else if (wave) {
+      for (let i = 0; i < 186; i++) {
+        for (let j = 0; j < 58; j++) points.push([i / 185 * 5 - 2.5, 0, j / 57 * 2 - 1]);
+      }
+    }
+
+    const dot = document.createElement('canvas');
+    dot.width = dot.height = 40;
+    const brush = dot.getContext('2d');
+    const light = brush.createRadialGradient(17, 15, 0, 20, 20, 20);
+    light.addColorStop(0, '#fff');
+    light.addColorStop(.34, '#d6ebff');
+    light.addColorStop(.5, '#a4bbd5');
+    light.addColorStop(.63, '#7187a012');
+    light.addColorStop(1, '#7187a000');
+    brush.fillStyle = light;
+    brush.fillRect(0, 0, 40, 40);
+
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const start = performance.now();
+    const {sin, cos, exp} = Math;
+    const isCollection = canvas.hasAttribute('data-values');
+    const values = canvas.dataset.values ? canvas.dataset.values.split(',').map(Number) : [];
+    const drawScene = canvas.dataset.topic ? createFolioArt(canvas.dataset.topic, project, values) : null;
+    let size, cx, cy;
+    function project(x, y, z, r, alpha) {
+      const depth = 5.6 / (5.6 - z);
+      const diameter = size * r * depth * (drawScene ? 1.14 : 1);
+      ctx.globalAlpha = Math.min(1, alpha * depth * depth) * Math.max(0, Math.min(1, (x * depth + 2.18) * 1.6));
+      ctx.drawImage(dot, cx + size * depth * x - diameter / 2, cy + size * depth * y - diameter / 2, diameter, diameter);
+    }
+
+    let previous = -100;
+    function paint(now) {
+      if (!canvas.isConnected) return;
+      const bounds = canvas.getBoundingClientRect();
+      if (bounds.bottom <= 0) return;
+      if (now - previous < 31) {
+        requestAnimationFrame(paint);
+        return;
+      }
+      previous = now;
+      const w = bounds.width, h = bounds.height;
+      const scale = Math.min(2, devicePixelRatio);
+      if (canvas.width !== Math.round(w * scale) || canvas.height !== Math.round(h * scale)) {
+        canvas.width = Math.round(w * scale);
+        canvas.height = Math.round(h * scale);
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        ctx.globalCompositeOperation = 'lighter';
+      }
+      ctx.clearRect(0, 0, w, h);
+      const mobile = innerWidth <= 760 && innerHeight > 560;
+      const t = reduced ? 2 : (now - start) / 1000;
+      size = !wave
+        ? Math.min(w * (mobile ? .139 : .17), h * (mobile ? .197 : .21))
+        : Math.min(w * .216, h * .238);
+      cx = w * (mobile ? (isCollection ? .5 : .54) : wave ? .59 : drawScene ? .656 : .634);
+      cy = h * (mobile ? .53 : .49);
+      if (isCollection) size *= mobile ? 1.15 : 1.06;
+      const yaw = .54 + .095 * sin(t * .34), pitch = .37 + .05 * cos(t * .49);
+      const C = cos(yaw), S = sin(yaw), U = cos(pitch), V = sin(pitch);
+      const gather = reduced ? 0 : exp(-t * 2.8);
+      if (drawScene) drawScene(t);
+      for (let i = 0; i < points.length; i++) {
+        const [x, y, z] = points[i];
+        if (array) {
+          const X = x * C + z * S;
+          const Z = z * C - x * S;
+          const drift = gather * (1 - x) * .19;
+          const rim = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) === 1;
+          const plane = exp(-28 * (y - .64 * sin(.85 * t)) ** 2);
+          project(X + drift * sin(i * 2.4 + t), y * U - Z * V + drift * cos(i * .75 + t),
+            y * V + Z * U, .045 + .032 * plane, (rim ? .68 : .19) + .54 * plane);
+        } else {
+          const a = 1.76 * x + t * .47;
+          const h = .6 * sin(a + z * 1.5) + .25 * cos(2.6 * x - t * .36) + .64 * z;
+          project(x, h, z + .28 * cos(a), .022 + .009 * cos(z * 12), .36 + .25 * cos(a + 4 * z));
+        }
+      }
+      // Sparse outer filaments follow the same helix as the ordered points.
+      const dust = isCollection ? 0 : drawScene ? 940 : 2600;
+      for (let i = 0; i < dust; i++) {
+        const x = i * 5 / dust - 2.9;
+        const radius = .65 + .6 * sin(i * 3.43) + .33 * cos(i * 2.73);
+        const a = x * 1.84 + t * .36 + .68 * sin(i);
+        const weight = wave ? .65 : Math.max(0, .55 - x * .64);
+        project(x, radius * sin(a) + .15 * cos(i * 2.78), radius * cos(a), .010 + .017 * (1 + sin(i * 9)), .38 * weight);
+      }
+      if (!reduced) requestAnimationFrame(paint);
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) requestAnimationFrame(paint);
+    });
+    observer.observe(canvas);
+    return observer;
+  }
+
+  function renderRoadmap(stage) {
     const stageHtml = MODULES.map((m) => {
       const list = TOPICS.filter((t) => t.module === m.id);
       const mins = list.reduce((sum, t) => sum + (t.minutes || 0), 0);
       const labCount = LABS.filter((l) => l._topic && l._topic.module === m.id).length;
-      const chapters = list.map((t, i) => `<a class="stage-chapter" href="#/topic/${t.id}" style="--c:${t.accent};--soft:${t.soft}">
-        <span class="stage-chapter-no">${t.number}</span>
-        <span class="stage-chapter-copy"><strong>${escapeHtml(t.title)}</strong><small>${escapeHtml(t.subtitle)}</small></span>
-        <span class="stage-chapter-meta">${icon('clock')} ${t.minutes} 分钟${t.level ? ` · ${escapeHtml(t.level)}` : ''}</span>
-        ${icon('chevronRight')}
+      const chapters = list.map((t) => `<a class="path-chapter" href="#/topic/${t.id}">
+        <span>${t.number}</span>
+        <span><strong>${escapeHtml(t.title)}</strong><small>${escapeHtml(t.subtitle)}</small></span>
+        <span class="duration">${t.minutes} 分钟${t.level ? ` · ${escapeHtml(t.level)}` : ''}</span>
+        ${icon('arrowRight')}
       </a>`).join('');
-      return `<section class="stage-block" id="stage-${m.id}">
-        <div class="stage-head">
-          <div class="stage-no">${escapeHtml(m.number)}</div>
-          <div class="stage-intro"><div class="eyebrow">${escapeHtml(m.english)}</div><h2>${escapeHtml(m.label)}</h2><p>${escapeHtml(m.description)}</p><div class="stage-outcome">${icon('target')}<span><b>学完你会：</b>${escapeHtml(m.outcome)}</span></div></div>
-          <div class="stage-side"><span class="chip accent">${list.length} 章教程</span><span class="chip">${labCount} 个代码实验</span><span class="chip">${icon('clock')} 约 ${Math.round(mins / 6) / 10} 小时阅读</span></div>
+      const selected = stage === String(m.id) || (!stage && m === MODULES[0]);
+      return `<details class="path-stage" id="stage-${m.id}" ${selected ? 'open' : ''}>
+        <summary class="path-line">
+          <span class="path-number">${m.number}</span>
+          <strong>${escapeHtml(m.label)}</strong>
+          <span class="path-description">${escapeHtml(m.description)}</span>
+          <span class="path-count">${list.length} 章</span>
+          <span class="path-arrow" aria-hidden="true"></span>
+        </summary>
+        <div class="path-content">
+          <div class="path-outcome"><p>${escapeHtml(m.outcome)}</p><span>${labCount} 个实验 · 约 ${Math.round(mins / 6) / 10} 小时</span></div>
+          <div>${chapters}</div>
         </div>
-        <div class="stage-chapters">${chapters}</div>
-      </section>`;
+      </details>`;
     }).join('');
     const planHtml = STUDY_PLANS.map((plan, pi) => {
       const steps = plan.steps.map((step) => `<li class="plan-step">
@@ -656,78 +784,95 @@
       </details>`;
     }).join('');
     const faqHtml = FAQS.map((f) => `<details class="faq-item"><summary><span>${escapeHtml(f.q)}</span>${icon('chevronDown')}</summary><p>${escapeHtml(f.a)}</p></details>`).join('');
-    return `<div class="mode-head"><div><div class="eyebrow">Roadmap · 6 stages</div><h1>从零到实战的学习路线</h1><p>先学写代码和数学直觉，再建模、做实验、进入深度学习，最后把模型部署到真实世界。每一步都建立在前一步之上。</p></div><div class="mode-head-side"><a class="btn btn-primary" href="#/topic/${TOPICS[0].id}">从第一课开始 ${icon('arrowRight')}</a></div></div>
-      <div class="roadmap-tip">${icon('bulb')}<div><b>怎么用这条路线？</b> 每章建议按“读讲解 → 跑代码实验 → 做练习 → 完成章节标记”的顺序。时间紧可按阶段跳读，但进入深度学习篇前，请确保完成基础篇的线性回归、逻辑回归与梯度下降。</div></div>
-      ${stageHtml}
-      <section class="plans-section" id="study-plans" aria-labelledby="plans-title">
-        <div class="section-head"><div><div class="eyebrow">Study plans · 选一个节奏</div><h2 id="plans-title">三种节奏，选适合自己的那一个</h2><p>计划是路标，不是打卡任务。慢一点、在实验上多停一会儿，通常比赶完章节更有收获。</p></div></div>
-        <div class="plan-grid">${planHtml}</div>
-      </section>
-      <section class="faq-section" aria-labelledby="faq-title">
-        <div class="section-head"><div><div class="eyebrow">Beginner FAQ</div><h2 id="faq-title">刚开始，你可能会问</h2><p>这些是零基础学习者最常遇到的疑惑；如果仍然卡住，把问题具体到某一章、某一节或某个报错。</p></div></div>
-        <div class="faq-list">${faqHtml}</div>
-      </section>
-      <div class="home-cta"><div><div class="eyebrow">Practice makes progress</div><h2>看懂不算会，写出来才算。</h2><p>${LABS.length} 个实验从 NumPy 基础一路覆盖到反向传播、自注意力、强化学习与公平性审计；每个实验都给出目标、代码、实际输出和进阶挑战。</p></div><div class="home-cta-actions"><a class="btn btn-lime btn-lg" href="#/labs">打开代码实验室 ${icon('arrowRight')}</a></div></div>`;
-  }
+    return `<section class="folio-hero">
+        <canvas class="folio-art" data-shape="wave" aria-hidden="true"></canvas>
+        <div class="folio-copy">
+          <div class="overline">LEARNING PATH</div>
+          <h1>学习路线</h1>
+          <p>从第一行 Python 到第一个深度学习项目。</p>
+          <div class="folio-meta">${MODULES.length} 个阶段 <i></i> ${TOPICS.length} 章教程 <i></i> ${LABS.length} 个实验</div>
+        <a class="start-link" href="#/topic/${TOPICS[0].id}">从第一章开始 <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+    <div class="route-index">${stageHtml}</div>
+    <section class="plans-section" id="study-plans" aria-labelledby="plans-title">
+      <div class="section-head"><div><div class="eyebrow">Study plans · 选一个节奏</div><h2 id="plans-title">三种节奏，选适合自己的那一个</h2><p>计划是路标，不是打卡任务。慢一点、在实验上多停一会儿，通常比赶完章节更有收获。</p></div></div>
+      <div class="plan-grid">${planHtml}</div>
+    </section>
+    <section class="faq-section" aria-labelledby="faq-title">
+      <div class="section-head"><div><div class="eyebrow">Beginner FAQ</div><h2 id="faq-title">刚开始，你可能会问</h2><p>这些是零基础学习者最常遇到的疑惑；如果仍然卡住，把问题具体到某一章、某一节或某个报错。</p></div></div>
+      <div class="faq-list">${faqHtml}</div>
+    </section>
+    <div class="home-cta"><div><div class="eyebrow">Practice makes progress</div><h2>看懂不算会，写出来才算。</h2><p>${LABS.length} 个实验从 NumPy 基础一路覆盖到反向传播、自注意力、强化学习与公平性审计；每个实验都给出目标、代码、实际输出和进阶挑战。</p></div><div class="home-cta-actions"><a class="btn btn-lime btn-lg" href="#/labs">打开代码实验室 ${icon('arrowRight')}</a></div></div>`;
+}
 
-  function renderLabs() {
-    const labCards = LABS.map((lab, i) => {
-      const t = lab._topic || TOPIC_MAP[lab.topicId];
-      const m = t ? moduleOf(t) : { label: '拓展' };
-      return `<article class="lab-preview" style="--c:${t?.accent || '#3158f5'};--soft:${t?.soft || '#edf1ff'}">
-        <div class="lab-preview-head"><span class="lab-preview-no">LAB ${pad2(i + 1)}</span><span class="chip accent">${escapeHtml(m.label)}</span>${lab.verified ? '<span class="lab-verified">已实测运行</span>' : ''}</div>
-        <h2>${escapeHtml(lab.title)}</h2>
-        <p>${escapeHtml(lab.summary)}</p>
-        <div class="lab-tags"><span class="chip">${escapeHtml(lab.level)}</span><span class="chip">${icon('clock')} ${escapeHtml(lab.duration)}</span><span class="chip">第 ${t?.number || ''} 章 · ${escapeHtml(t?.shortTitle || t?.title || '')}</span></div>
-        <div class="lab-preview-actions"><a class="btn btn-dark btn-sm" href="#/topic/${lab.topicId}?lab=${lab.id}">进入实验 ${icon('arrowRight')}</a><a class="btn btn-outline btn-sm" href="assets/labs/${lab.filename}" download="${lab.filename}">${icon('download')} 下载 .py</a></div>
-      </article>`;
-    }).join('');
-    const torchCount = LABS.filter((l) => String(l.code || '').includes('import torch')).length;
-    return `<div class="mode-head"><div><div class="eyebrow">Code playground · ${LABS.length} labs</div><h1>代码实验室</h1><p>每个实验都能直接运行：先看目标与步骤，再复制或下载 Python 文件。所有实验的预期输出都来自实际运行，不是猜出来的。</p></div><div class="mode-head-side"><span class="chip accent">${icon('terminal')} ${LABS.length} 个实验 · 全部可下载</span></div></div>
-      <div class="lab-help">${icon('info')}<span>需要 Python 3。${LABS.length - torchCount} 个实验只需要 NumPy；${torchCount} 个 PyTorch 实验需 <code>pip install torch</code>（CPU 即可）。建议先自己运行原始代码，再完成每张卡片里的挑战。</span></div>
-      <div class="lab-preview-grid">${labCards}</div>`;
-  }
+function renderLabs() {
+  const labCards = LABS.map((lab, i) => {
+    const t = lab._topic || TOPIC_MAP[lab.topicId];
+    const m = t ? moduleOf(t) : { label: '拓展' };
+    return `<article class="lab-preview" style="--c:${t?.accent || '#3158f5'};--soft:${t?.soft || '#edf1ff'}">
+      <div class="lab-preview-head"><span class="lab-preview-no">LAB ${pad2(i + 1)}</span><span class="chip accent">${escapeHtml(m.label)}</span>${lab.verified ? '<span class="lab-verified">已实测运行</span>' : ''}</div>
+      <h2>${escapeHtml(lab.title)}</h2>
+      <p>${escapeHtml(lab.summary)}</p>
+      <div class="lab-tags"><span class="chip">${escapeHtml(lab.level)}</span><span class="chip">${icon('clock')} ${escapeHtml(lab.duration)}</span><span class="chip">第 ${t?.number || ''} 章 · ${escapeHtml(t?.shortTitle || t?.title || '')}</span></div>
+      <div class="lab-preview-actions"><a class="btn btn-dark btn-sm" href="#/topic/${lab.topicId}?lab=${lab.id}">进入实验 ${icon('arrowRight')}</a><a class="btn btn-outline btn-sm" href="assets/labs/${lab.filename}" download="${lab.filename}">${icon('download')} 下载 .py</a></div>
+    </article>`;
+  }).join('');
+  const torchCount = LABS.filter((l) => String(l.code || '').includes('import torch')).length;
+  const head = folioHeader('labs', 'CODE LABS', '代码实验',
+    '下载 Python 源码，运行实验，对照输出再修改参数。',
+    [`${LABS.length} 个实验`, `${LABS.length - torchCount} 个 NumPy 实验`, `${torchCount} 个 PyTorch 实验`],
+    jumpLink('lab-index', '浏览实验') + '<a href="#/projects">项目实战 ↗</a>');
+  return `${head}
+    <section id="lab-index" class="directory" aria-label="实验目录" tabindex="-1">
+      <div class="lab-help">${icon('info')}<span>请在本地使用 Python 3 运行。NumPy 实验仅需 <code>numpy</code>，PyTorch 实验另需 <code>pip install torch</code>，使用 CPU 即可。</span></div>
+      <div class="lab-preview-grid">${labCards}</div>
+    </section>`;
+}
 
-  function renderProjects() {
-    const html = PROJECTS.map((p, idx) => {
-      const topics = p.topicIds.map((id) => TOPIC_MAP[id]).filter(Boolean);
-      const steps = p.steps.map((s, i) => `<li><span class="project-step-no">${i + 1}</span><div><strong>${escapeHtml(s.title)}</strong><p>${escapeHtml(s.detail)}</p></div></li>`).join('');
-      const deliverables = p.deliverables.map((d) => `<li>${escapeHtml(d)}</li>`).join('');
-      const rubric = p.rubric.map((r) => `<tr><td>${escapeHtml(r.criterion)}</td><td>${r.weight}%</td></tr>`).join('');
-      return `<article class="project-card">
-        <div class="project-card-head">
-          <div class="project-number">${escapeHtml(p.number)}</div>
-          <div class="project-title-wrap"><div class="project-kicker">Capstone project · ${escapeHtml(p.level)}</div><h2>${escapeHtml(p.title)}</h2><p>${escapeHtml(p.subtitle)}</p></div>
-          <div class="project-chip-stack"><span class="chip accent">${icon('clock')} ${escapeHtml(p.duration)}</span><span class="chip">${escapeHtml(p.level)}</span></div>
-        </div>
-        <p class="project-brief">${escapeHtml(p.brief)}</p>
-        <div class="project-skills">${p.skills.map((s) => `<span class="chip">${escapeHtml(s)}</span>`).join('')}</div>
-        <div class="project-dataset">${icon('info')}<span><b>数据建议：</b>${escapeHtml(p.dataset)}</span></div>
-        <details class="project-details" ${idx === 0 ? 'open' : ''}>
-          <summary><span>查看项目步骤、交付物与评分标准</span>${icon('chevronDown')}</summary>
-          <div class="project-details-body">
-            <div class="project-columns">
-              <div><h3>建议步骤</h3><ol class="project-steps">${steps}</ol></div>
-              <div><h3>你需要交付</h3><ul class="project-deliverables">${deliverables}</ul><h3 style="margin-top:22px">可选延伸</h3><p class="project-extension">${escapeHtml(p.extension)}</p></div>
-            </div>
-            <div class="project-rubric-wrap"><h3>自评量规</h3><div class="table-scroll"><table class="project-rubric"><thead><tr><th>评价维度</th><th>占比</th></tr></thead><tbody>${rubric}</tbody></table></div></div>
-            <div class="project-related"><span>相关章节：</span>${topics.map((t) => `<a href="#/topic/${t.id}">${t.number} · ${escapeHtml(t.shortTitle || t.title)}</a>`).join('')}</div>
+function renderProjects() {
+  const html = PROJECTS.map((p, idx) => {
+    const topics = p.topicIds.map((id) => TOPIC_MAP[id]).filter(Boolean);
+    const steps = p.steps.map((s, i) => `<li><span class="project-step-no">${i + 1}</span><div><strong>${escapeHtml(s.title)}</strong><p>${escapeHtml(s.detail)}</p></div></li>`).join('');
+    const deliverables = p.deliverables.map((d) => `<li>${escapeHtml(d)}</li>`).join('');
+    const rubric = p.rubric.map((r) => `<tr><td>${escapeHtml(r.criterion)}</td><td>${r.weight}%</td></tr>`).join('');
+    return `<article class="project-card">
+      <div class="project-card-head">
+        <div class="project-number">${escapeHtml(p.number)}</div>
+        <div class="project-title-wrap"><div class="project-kicker">Capstone project · ${escapeHtml(p.level)}</div><h2>${escapeHtml(p.title)}</h2><p>${escapeHtml(p.subtitle)}</p></div>
+        <div class="project-chip-stack"><span class="chip accent">${icon('clock')} ${escapeHtml(p.duration)}</span><span class="chip">${escapeHtml(p.level)}</span></div>
+      </div>
+      <p class="project-brief">${escapeHtml(p.brief)}</p>
+      <div class="project-skills">${p.skills.map((s) => `<span class="chip">${escapeHtml(s)}</span>`).join('')}</div>
+      <div class="project-dataset">${icon('info')}<span><b>数据建议：</b>${escapeHtml(p.dataset)}</span></div>
+      <details class="project-details" ${idx === 0 ? 'open' : ''}>
+        <summary><span>查看项目步骤、交付物与评分标准</span>${icon('chevronDown')}</summary>
+        <div class="project-details-body">
+          <div class="project-columns">
+            <div><h3>建议步骤</h3><ol class="project-steps">${steps}</ol></div>
+            <div><h3>你需要交付</h3><ul class="project-deliverables">${deliverables}</ul><h3 style="margin-top:22px">可选延伸</h3><p class="project-extension">${escapeHtml(p.extension)}</p></div>
           </div>
-        </details>
-      </article>`;
-    }).join('');
-    return `<div class="mode-head"><div><div class="eyebrow">Portfolio projects · 3 tracks</div><h1>项目实战</h1><p>学习最难的部分是“从教程走到自己能做”。这里有三个循序渐进的完整项目：每一项目标、步骤、数据集、交付物和自评量规都写清楚。</p></div><div class="mode-head-side"><a class="btn btn-outline" href="#/labs">先做代码实验 ${icon('arrowRight')}</a></div></div>
-      <div class="project-intro-tip">${icon('target')}<span><b>建议：</b>不要只看步骤。先独立完成一个最小基线，再逐步改进；每个项目都保留实验日志与错误分析，这比最终分数更值钱。</span></div>
-      ${html}`;
-  }
+          <div class="project-rubric-wrap"><h3>自评量规</h3><div class="table-scroll"><table class="project-rubric"><thead><tr><th>评价维度</th><th>占比</th></tr></thead><tbody>${rubric}</tbody></table></div></div>
+          <div class="project-related"><span>相关章节：</span>${topics.map((t) => `<a href="#/topic/${t.id}">${t.number} · ${escapeHtml(t.shortTitle || t.title)}</a>`).join('')}</div>
+        </div>
+      </details>
+    </article>`;
+  }).join('');
+  const head = folioHeader('projects', 'CAPSTONE PROJECTS', '项目实战',
+    '选择一个真实问题，从准备数据到评估模型，做出可展示的项目。',
+    ['表格预测', '图像分类', '文本建模'],
+    jumpLink('project-index', '查看项目') + '<a href="#/labs">先做代码实验 ↗</a>');
+  return `${head}
+    <section class="directory" id="project-index" aria-label="项目列表" tabindex="-1">
+      ${html}
+      <p class="project-intro-tip">${icon('target')} 先跑通最简单的模型，再逐步改进。记录每次改动和误差，方便比较效果。</p>
+    </section>`;
+}
 
 
   /* ---------- topic detail ---------- */
   function renderTopic(topic) {
     const p = topicProgress(topic);
-    const m = moduleOf(topic);
-    const accent = topic.accent || '#3158f5';
-    const soft = topic.soft || '#edf1ff';
     const sections = topic.sections || [];
     const topicLabs = LABS.filter((l) => l.topicId === topic.id);
     const guidesHtml = (topic.sourceGuides || []).map((sg, i) => renderSourceGuide(sg, i)).join('');
@@ -742,44 +887,48 @@
     const labsHtml = topicLabs.length
       ? `<section class="chapter-labs" aria-labelledby="labs-title"><div class="section-head" style="margin-top:0"><div><div class="eyebrow">Hands-on · 现在动手</div><h2 id="labs-title" style="font-size:31px">把刚才学的，写成代码</h2><p>不要只复制粘贴：先读步骤并预测输出，再运行实验，最后完成挑战。</p></div></div>${topicLabs.map(renderLabBlock).join('')}</section>`
       : '';
-    const primaryLink = topicLabs.length
+    const labLink = topicLabs.length
       ? `<a class="btn btn-primary" href="#/topic/${topic.id}?lab=${topicLabs[0].id}">${icon('code')} 做本章代码实验</a>`
-      : `<a class="btn btn-primary" href="#/quiz?topic=${topic.id}&n=99">${icon('play')} 做本章练习</a>`;
+      : '';
     const sourceSection = guidesHeading(topic, guidesHtml);
     const chapterPager = renderChapterPager(topic);
+    const shape = topic === TOPICS[0] ? 'data-shape="array"' : `data-topic="${topic.id}"`;
     return `
-      <nav class="breadcrumbs" aria-label="面包屑"><a href="#/home">学习首页</a><span>/</span><a href="#/tutorials">全部教程</a><span>/</span><span>第 ${topic.number} 章 ${escapeHtml(topic.title)}</span></nav>
-      <section class="topic-hero" style="--c:${accent};--soft:${soft}">
-        <div class="ghost-number" aria-hidden="true">${pad2(Number(topic.number))}</div>
-        <div class="topic-hero-inner">
-          <div class="eyebrow">${escapeHtml(m.label)} · 第 ${topic.number} 章 · ${escapeHtml(topic.level || '入门')}</div>
-          <h1>${escapeHtml(topic.title)}</h1>
-          <div class="subtitle">${escapeHtml(topic.subtitle)}</div>
-          <p class="summary">${escapeHtml(topic.summary)}</p>
-          <div class="topic-meta-row">
-            <span class="meta-pill">${icon('clock')}约 ${topic.minutes || 35} 分钟</span>
-            ${topic._pages > 0 ? `<span class="meta-pill">${icon('files')}${topic._pages} 页参考课件</span>` : `<span class="meta-pill">${icon('layers')}原创拓展章节</span>`}
-            ${topicLabs.length ? `<span class="meta-pill">${icon('code')}${topicLabs.length} 个代码实验</span>` : ''}
-            <span class="meta-pill">${icon('cards')}${topic._cards.length} 张概念卡</span>
-            <span class="meta-pill">${icon('target')}${topic._quiz.length} 道练习</span>
+      <section class="folio-hero" aria-labelledby="chapter-name">
+        <canvas class="folio-art" ${shape} aria-hidden="true"></canvas>
+        <div class="folio-copy">
+          <a class="overline" href="#/roadmap">CHAPTER ${topic.number} / ${TOPICS.length}</a>
+          <h1 id="chapter-name" title="${escapeHtml(topic.title)}">${escapeHtml(topic.shortTitle || topic.title)}</h1>
+          <p>${escapeHtml(topic.subtitle)}</p>
+          <div class="folio-meta">
+            约 ${topic.minutes} 分钟 <i></i> ${sections.length} 节
+            ${topicLabs.length ? `<i></i> ${topicLabs.length} 个实验` : ''}
+            <i></i> ${topic._quiz.length} 道练习
           </div>
-          <div class="topic-hero-actions">
-            ${primaryLink}
-            <button type="button" class="btn ${p.done ? 'mastery-toggle done' : 'btn-dark mastery-toggle'}" data-action="toggle-topic" data-topic="${topic.id}">${p.done ? icon('check') + ' 本章已学完 · 点击取消' : icon('checkCircle') + ' 标记本章已学完'}</button>
-            <a class="btn btn-soft" href="#/quiz?topic=${topic.id}&n=99">${icon('target')} 做几道练习</a>
-            <a class="btn btn-outline" href="#/cards?topic=${topic.id}">${icon('cards')} 查概念卡片</a>
+          <div class="chapter-buttons">
+            <a href="#/topic/${topic.id}?s=0" class="start-link">开始阅读 <span aria-hidden="true">↓</span></a>
+            <details class="practice-nav book-tools">
+              <summary>章节工具 ${icon('chevronDown')}</summary>
+              <div>
+                ${labLink}
+                <a href="#/quiz?topic=${topic.id}&n=99">做几道练习</a>
+                <a href="#/cards?topic=${topic.id}">查看概念卡片 · ${topic._cards.length}</a>
+              </div>
+            </details>
           </div>
-          <div class="topic-prereq"><span class="prereq-label">${icon('compass')} 先修</span>${prereqHtml}</div>
         </div>
       </section>
-      <div class="why-strip" style="--c:${accent};--soft:${soft}">${icon('bulb')}<div><b>为什么学这一章</b><span>${escapeHtml(topic.why || '')}</span></div></div>
-
       <div class="topic-layout">
         <div class="topic-main">
           <details class="mobile-toc">
             <summary>${icon('list')} <span>本章目录</span><small>${sections.length} 节${topicLabs.length ? ` · ${topicLabs.length} 个实验` : ''}</small>${icon('chevronDown')}</summary>
             <div class="mobile-toc-list">${tocHtml}</div>
           </details>
+          <div class="chapter-intro">
+            <p>${escapeHtml(topic.summary)}</p>
+            <details><summary>为什么学这一章</summary><p>${escapeHtml(topic.why)}</p></details>
+            <div class="prior">先修 · ${prereqHtml}</div>
+          </div>
           ${sections.map((sec, i) => renderNoteSection(sec, i, topic)).join('')}
           ${renderVisualLab(topic.id)}
           ${labsHtml}
@@ -788,31 +937,20 @@
             <section class="list-card tips"><h3><span class="badge">${icon('bulb')}</span>学习提示</h3><ul class="plain-list">${tips}</ul></section>
           </div>
 
-          <div class="topic-cta">
-            <div><h3>学到这里，别停在“看懂了”。</h3><p>${topicLabs.length ? '先在代码实验里从零实现一次，再做几道练习把概念连成网。' : `用 ${topic._cards.length} 张概念卡查漏补缺，再做 ${topic._quiz.length} 道练习检查是否真理解。`}</p></div>
-            <div class="topic-cta-actions"><a class="btn btn-lime" href="#/quiz?topic=${topic.id}&n=99">${icon('target')} 去做练习</a><a class="btn btn-ghost" href="#/cards?topic=${topic.id}">${icon('cards')} 回顾概念卡片</a></div>
-          </div>
-
           ${sourceSection}
+          <div class="chapter-end">
+            <button type="button" class="btn mastery-toggle ${p.done ? 'done' : 'btn-primary'}" data-action="toggle-topic" data-topic="${topic.id}">${p.done ? '本章已学完 · 点击取消' : '标记本章已学完'}</button>
+            <a href="#/quiz?topic=${topic.id}&n=99">章节练习 ↗</a>
+            <a href="#/cards?topic=${topic.id}">概念卡片 ↗</a>
+          </div>
           ${chapterPager}
         </div>
-
-        <aside class="topic-aside" aria-label="本章目录与快捷操作">
+        <aside class="topic-aside" aria-label="本章目录">
           <div class="toc-card">
             <div class="aside-label">On this page · 本章目录</div>
             <div class="toc-list">${tocHtml}</div>
           </div>
-          <div class="aside-card">
-            <div class="aside-label">Next actions</div>
-            <div class="aside-actions">
-              ${topicLabs.length ? `<a class="btn btn-primary btn-sm" href="#/topic/${topic.id}?lab=${topicLabs[0].id}">${icon('code')} 动手实验</a>` : ''}
-              <a class="btn ${topicLabs.length ? 'btn-outline' : 'btn-primary'} btn-sm" href="#/quiz?topic=${topic.id}&n=99">${icon('target')} 做 ${topic._quiz.length} 道练习</a>
-              <a class="btn btn-outline btn-sm" href="#/cards?topic=${topic.id}">${icon('cards')} 回顾概念卡片</a>
-            </div>
-            <div class="progress-track" style="margin-top:16px"><i style="--p:${p.mastery}%;background:${accent}"></i></div>
-            <div style="display:flex;justify-content:space-between;gap:10px;margin-top:7px;font-size:11px;color:var(--muted)"><span>本章学习进度</span><b style="font-family:var(--mono);color:var(--ink)">${p.mastery}%</b></div>
-          </div>
-          <div class="aside-card aside-note">${icon('info', '')} <span>学习进度只保存在当前浏览器，不会上传到服务器。</span></div>
+          <div class="reading-stat"><span>本章进度</span><span>${p.mastery}%</span></div>
         </aside>
       </div>
     `;
@@ -1152,11 +1290,12 @@
     const knownAvailable = available.filter((c) => progress.cards[c.id]).length;
     const filterOptions = `<option value="all" ${state.topicId === 'all' ? 'selected' : ''}>全部章节 · ${ALL_CARDS.length} 张</option>` +
       TOPICS.map((t) => `<option value="${t.id}" ${state.topicId === t.id ? 'selected' : ''}>${pad2(Number(t.number))} · ${escapeHtml(t.shortTitle || t.title)} · ${t._cards.length} 张</option>`).join('');
-    const head = `<div class="mode-head">
-      <div><div class="eyebrow">Concept cards · Active recall</div><h1>概念卡片</h1><p>把它们当作随身抽认卡：先在心里说出答案，再翻面核对。没记住没关系，过一会儿再来一次——间隔回忆会帮助长期记忆。</p></div>
-      <div class="mode-head-side"><span class="chip accent">${icon('cards')} 已记住 ${knownAvailable} / ${available.length}</span></div>
-    </div>`;
-    const toolbar = `<div class="deck-toolbar">
+    const head = folioHeader('cards', 'ACTIVE RECALL', '概念卡片',
+      '先试着回答，再翻面核对。没记住的概念可以单独复习。',
+      [`共 ${available.length} 张`, `已记住 ${knownAvailable} 张`, `待巩固 ${available.length - knownAvailable} 张`],
+      jumpLink('deck', '回顾卡片') + '<a href="#/quiz">去练习场 ↗</a>',
+      [Number(state.flipped)]);
+    const toolbar = `<div id="deck" class="deck-toolbar" tabindex="-1">
       <div class="toolbar-group">
         <label class="sr-only" for="card-topic">选择章节</label>
         <select class="select-control" id="card-topic">${filterOptions}</select>
@@ -1296,9 +1435,13 @@
   function renderQuizSetup() {
     const s = overallStats();
     const topicOptions = `<option value="all">全部章节 · 随机混合 ${ALL_QUIZ.length} 道题</option>` + TOPICS.map((t) => `<option value="${t.id}">第 ${t.number} 章 · ${escapeHtml(t.title)} · ${t._quiz.length} 题</option>`).join('');
-    return `<div class="mode-head"><div><div class="eyebrow">Practice arena · Learn from feedback</div><h1>练习场</h1><p>练习不是打分，而是学习的一部分。每答一题都立刻看到思路与解析；没答对的题会进入“待巩固”，过几天再来一次。</p></div><div class="mode-head-side"><span class="chip accent">${icon('target')} ${ALL_QUIZ.length} 道题可选</span></div></div>
+    const head = folioHeader('quiz', 'PRACTICE', '练习场',
+      '选一章集中练习，或随机抽题。提交后就能查看解题思路。',
+      [`${ALL_QUIZ.length} 道练习`, `${TOPICS.length} 章`, `${s.wrong} 道待巩固`],
+      jumpLink('quiz-form', '选择题目') + '<a href="#/cards">概念卡片 ↗</a>');
+    return `${head}
       <div class="quiz-setup">
-        <form class="setup-card" id="quiz-form">
+        <form class="setup-card" id="quiz-form" tabindex="-1">
           <h2>选择今天要练的内容</h2><p>按章节会覆盖该章的全部练习题；随机混合则按你选择的数量抽题。选项顺序保持不变，每次抽题顺序会重新打乱。</p>
           <div class="field"><label class="field-label" for="quiz-topic">题目范围</label><select class="select-control" id="quiz-topic" name="topic">${topicOptions}</select></div>
           <div class="field"><label class="field-label" for="quiz-count">随机混合时的题量</label><select class="select-control" id="quiz-count" name="count"><option value="10">10 道 · 快速热身</option><option value="15" selected>15 道 · 推荐</option><option value="20">20 道 · 深度检查</option><option value="999">全部题目 · 完整练习</option></select></div>
@@ -1343,7 +1486,11 @@
     const actions = answered
       ? `<button type="button" class="btn btn-primary" data-action="quiz-next">${last ? '查看本次小结' : '下一题'} ${icon('arrowRight')}</button>`
       : `<button type="button" class="btn btn-primary" data-action="quiz-submit" ${chosen == null ? 'disabled' : ''}>检查答案 ${icon('check')}</button>`;
-    return `<div class="mode-head"><div><div class="eyebrow">Practice · ${qz.settings.mode === 'wrong' ? '待巩固练习' : qz.settings.mode === 'random' ? '随机混合' : '章节练习'}</div><h1>${qz.settings.mode === 'wrong' ? '把“待巩固”变成“真理解”' : qz.settings.mode === 'random' ? '用几道题，回顾学过的内容' : escapeHtml(topic.shortTitle || topic.title)}</h1><p>每题只有一次提交机会。先排除明显错误的选项，再确认最严谨的那个；答错后看思路，不必在意分数。</p></div><div class="mode-head-side"><a class="btn btn-outline btn-sm" href="#/quiz">${icon('arrowLeft')} 结束本次练习</a></div></div>
+    const name = qz.settings.mode === 'wrong' ? '待巩固练习' : qz.settings.mode === 'random' ? '随机混合练习' : escapeHtml(topic.shortTitle || topic.title);
+    return `<div class="mode-head">
+        <div><div class="eyebrow">PRACTICE</div><h1>${name}</h1></div>
+        <a class="text-link" href="#/quiz">结束练习 ${icon('arrowRight')}</a>
+      </div>
       <div class="quiz-shell">
         <div class="quiz-topline"><span class="quiz-progress-text">第 <b>${qz.idx + 1}</b> / ${qz.questions.length} 题</span><span class="quiz-score-chip">${icon('trophy')} 已答对 ${qz.correctCount} 题</span></div>
         <div class="quiz-meter"><i style="--p:${percent}%"></i></div>
@@ -1405,14 +1552,12 @@
       progress.attempts = progress.attempts.slice(0, 40);
       progress.lastAt = Date.now();
       saveProgress();
-      window.scrollTo({ top: 0, behavior: 'auto' });
     } else {
       qz.idx += 1;
       qz.selected = null;
       qz.submitted = false;
-      window.scrollTo({ top: 0, behavior: 'auto' });
     }
-    renderRoute({ preserveScroll: true });
+    renderRoute();
   }
   function renderQuizResult() {
     const qz = ui.quiz;
@@ -1434,7 +1579,10 @@
       </div>`;
     }).join('');
     const hasWrong = qz.results.some((r) => !r.correct);
-    return `<div class="quiz-shell">
+    return `<div class="mode-head"><div><div class="eyebrow">REVIEW</div><h1>练习小结</h1></div>
+        <a class="text-link" href="#/progress">学习档案 ${icon('arrowRight')}</a>
+      </div>
+      <div class="quiz-shell">
       <section class="quiz-result">
         <div class="result-top">
           <div class="ring result-ring" style="--p:${pct};--ring-c:${ringColor}"><div><strong>${pct}%</strong><small>本次答对比例</small></div></div>
@@ -1481,9 +1629,13 @@
       <div class="cheat-formulas">${formulas.length ? formulas.map((f) => `<div class="cheat-formula"><div class="cheat-formula-label">${escapeHtml(f.note || f.section)}</div><div class="cheat-formula-math">${tex(f.latex, true)}</div>${f.note && f.note !== f.section ? `<div class="cheat-formula-case">${escapeHtml(f.section)}</div>` : ''}</div>`).join('') : '<div class="cheat-empty">本章以概念、案例与代码为主，没有额外公式。可以到对应教程里看讲解与实验。</div>'}</div>
     </section>`).join('');
     const symbolsHtml = SYMBOLS.map((s) => `<div class="symbol-item"><code>${escapeHtml(s.symbol)}</code><div><p>${escapeHtml(s.meaning)}</p><span>${escapeHtml(s.where)}</span></div></div>`).join('');
-    return `<section class="cheat-hero"><div class="cheat-hero-copy"><div class="eyebrow">Quick reference · 随时查阅</div><h1>速查手册</h1><p>公式、NumPy 与 PyTorch 代码片段、评估清单，放在手边随用随查。先理解每个符号在说什么，再把它用到代码与项目里。</p></div><div class="cheat-count"><strong>${totalFormulas}</strong><span>条公式与速查</span></div></section>
+    const head = folioHeader('cheatsheet', 'QUICK REFERENCE', '速查手册',
+      '按章节查公式、查符号，快速复制 NumPy 或 PyTorch 代码。',
+      [`${totalFormulas} 条公式`, `${QUICK_REFS.reduce((sum, ref) => sum + ref.items.length, 0)} 个代码片段`, `${SYMBOLS.length} 个符号`],
+      jumpLink('formula-list', '按章查公式') + jumpLink('quickref-title', '代码片段', false) + jumpLink('symbol-title', '符号词典', false));
+    return `${head}
       <section class="quickref-section" aria-labelledby="quickref-title">
-        <div class="section-head" style="margin-top:32px"><div><div class="eyebrow">Code snippets</div><h2 id="quickref-title">写代码时，翻这里</h2><p>可直接复制的 NumPy / PyTorch 常用写法，以及训练前后的检查清单。</p></div></div>
+        <div class="section-head" style="margin-top:32px"><div><div class="eyebrow">Code snippets</div><h2 id="quickref-title" tabindex="-1">写代码时，翻这里</h2><p>可直接复制的 NumPy / PyTorch 常用写法，以及训练前后的检查清单。</p></div></div>
         <div class="quickref-grid">${quickrefs}</div>
       </section>
       <section class="compare-block"><div class="compare-block-head">Three comparisons worth remembering</div>
@@ -1494,10 +1646,10 @@
         </div>
       </section>
       <section class="symbol-section" aria-labelledby="symbol-title">
-        <div class="section-head" style="margin-top:32px"><div><div class="eyebrow">Symbol dictionary</div><h2 id="symbol-title">符号小词典：看到公式不再发懵</h2><p>数学和代码里反复出现的符号，用一句话说明它是什么、在哪里用。遇到陌生符号随时回来查。</p></div></div>
+        <div class="section-head" style="margin-top:32px"><div><div class="eyebrow">Symbol dictionary</div><h2 id="symbol-title" tabindex="-1">符号小词典：看到公式不再发懵</h2><p>数学和代码里反复出现的符号，用一句话说明它是什么、在哪里用。遇到陌生符号随时回来查。</p></div></div>
         <div class="symbol-grid">${symbolsHtml}</div>
       </section>
-      <div class="section-head" style="margin-top:34px"><div><div class="eyebrow">Formula index</div><h2 style="font-size:30px">按章节查公式</h2><p>点击章名可跳到对应教程；公式旁的说明写清了符号与使用场景。</p></div></div>
+      <div class="section-head" style="margin-top:34px"><div><div class="eyebrow">Formula index</div><h2 id="formula-list" tabindex="-1">按章节查公式</h2><p>点击章名可跳到对应教程；公式旁的说明写清了符号与使用场景。</p></div></div>
       <div class="cheat-nav" aria-label="章节公式跳转">${nav}</div>
       <div class="cheat-grid">${cards}</div>
     `;
@@ -1533,7 +1685,12 @@
       const pct = a.total ? Math.round((a.score / a.total) * 100) : 0;
       return `<li><span class="attempt-ico">${icon(a.mode === 'wrong' ? 'refresh' : 'target')}</span><div class="attempt-main"><strong>${escapeHtml(a.label || '练习')}</strong><small>${formatTime(a.at)}</small></div><span class="attempt-score ${pct >= 80 ? 'good' : pct < 60 ? 'low' : ''}">${a.score} / ${a.total}</span></li>`;
     }).join('');
-    return `<div class="mode-head"><div><div class="eyebrow">Your learning notes</div><h1>学习档案</h1><p>所有进度只保存在这台设备的浏览器里。它像学习手账，帮你记下已经走过哪里、下一步可以做什么。</p></div><div class="mode-head-side"><span class="chip accent">${icon('sparkles')} 总学习进度 ${s.mastery}%</span></div></div>
+    const head = folioHeader('progress', 'LEARNING RECORD', '学习档案',
+      '每道光柱代表一章。学得越多，亮起的部分就越长。',
+      [`总学习进度 ${s.mastery}%`, `已学完 ${s.completed} 章`, `已完成 ${s.labsDone} 个实验`],
+      studyLink() + jumpLink('chapter-records', '各章进度', false),
+      TOPICS.map(t => topicProgress(t).mastery));
+    return `${head}
       <div class="progress-top">
         <section class="mastery-panel">
           <div class="ring" style="--p:${s.mastery}"><div><strong>${s.mastery}%</strong><small>总学习进度</small></div></div>
@@ -1546,7 +1703,7 @@
           <div class="metric-line"><span class="metric-ico">${icon('target')}</span><div class="metric-info"><div class="metric-info-top"><span>练习答对比例</span><b>${s.accuracy == null ? '暂无练习' : s.accuracy + '%'}</b></div><div class="progress-track"><i style="--p:${s.accuracy || 0}%"></i></div></div></div>
         </section>
       </div>
-      <section class="progress-panel">
+      <section class="progress-panel" id="chapter-records" tabindex="-1">
         <div class="panel-head"><h2>各章进度</h2><small>章节进度 / 概念卡片 / 练习答对比例</small></div>
         ${rows}
       </section>
@@ -1746,10 +1903,20 @@
 
   /* ---------- events ---------- */
   document.addEventListener('click', (event) => {
+    for (const menu of $$('.practice-nav[open]')) {
+      if (!menu.querySelector('summary').contains(event.target)) menu.open = false;
+    }
     if (ui.searchOpen && event.target === $('#search-layer')) { closeSearch(); return; }
     const actionEl = event.target.closest('[data-action]');
     if (!actionEl) return;
     const action = actionEl.dataset.action;
+    if (action === 'jump-to') {
+      const target = document.getElementById(actionEl.dataset.target);
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'start' });
+      return;
+    }
     if (action === 'toggle-topic') {
       const id = actionEl.dataset.topic;
       if (!TOPIC_MAP[id]) return;
@@ -1768,6 +1935,7 @@
     } else if (action === 'filter-topics') {
       ui.topicFilter = actionEl.dataset.phase || 'all';
       renderRoute({ preserveScroll: true });
+      $('.tutorial-filters [aria-pressed="true"]').focus({ preventScroll: true });
     } else if (action === 'flip-card') {
       flipCard();
     } else if (action === 'rate-card') {
@@ -1833,6 +2001,12 @@
       return;
     }
     if (event.key === 'Escape') {
+      const menu = $('.practice-nav[open]');
+      if (menu) {
+        menu.open = false;
+        menu.querySelector('summary').focus();
+        return;
+      }
       if (ui.searchOpen) { event.preventDefault(); closeSearch(); return; }
       if (document.body.classList.contains('nav-open')) { closeMobileNav(); return; }
     }
@@ -1878,11 +2052,23 @@
   $('#menu-btn').addEventListener('click', () => {
     if (document.body.classList.contains('nav-open')) closeMobileNav(); else openMobileNav();
   });
+  $('#scroll').addEventListener('click', () => {
+    const distance = $('#cover').classList.contains('still') ? 0 : $('.scene').offsetHeight;
+    const target = window.scrollY < distance * .55 ? distance : $('#main').getBoundingClientRect().top + scrollY - $('#topbar').offsetHeight;
+    window.scrollTo({ top: target, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  });
   $('#scrim').addEventListener('click', closeMobileNav);
   $$('.nav-link, .brand, .side-resume').forEach((a) => a.addEventListener('click', closeMobileNav));
   window.addEventListener('hashchange', () => {
     closeSearch(false);
-    renderRoute();
+    const next = parseHash();
+    const toChapter = next.name === 'topic';
+    const fromIndex = lastRoute.name === 'home' || lastRoute.name === 'roadmap';
+    if (fromIndex && toChapter && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.startViewTransition(() => renderRoute());
+    } else {
+      renderRoute();
+    }
   });
   window.addEventListener('scroll', () => {
     const bar = $('#topbar');

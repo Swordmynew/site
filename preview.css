@@ -1,0 +1,136 @@
+:root {
+  --ink: #21201c;
+  --rust: #ad4327;
+  --line: #cbc7bc;
+  --serif: "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
+  color: var(--ink);
+  background: #f8f7f2;
+  font: 16px/1.6 Arial, "Microsoft YaHei", sans-serif;
+  scroll-behavior: smooth;
+}
+* { box-sizing: border-box }
+body { width: min(88%, 1520px); margin: auto }
+a { color: inherit; text-decoration: none }
+button { background: transparent; border: 0; cursor: pointer; color: inherit; padding: 0; font: inherit }
+a:hover, button:hover { color: var(--rust) }
+header, nav, .brand, .actions, .actions a, figcaption, #change, .heading, summary, footer {
+  display: flex;
+  align-items: center;
+}
+header {
+  height: clamp(80px, 6.6vw, 108px);
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  z-index: 1;
+}
+.brand { font: 700 23px var(--serif); gap: 12px; letter-spacing: -.04em }
+.brand canvas { width: 40px; height: 40px }
+nav { gap: clamp(24px, 3vw, 55px); font-size: 15px }
+.profile { border: 1px solid #88867d; padding: 8px 18px; border-radius: 24px }
+.profile span, .heading span:last-child { margin-left: 6px; font: 18px Arial }
+.menu { display: none }
+.hero {
+  display: grid;
+  grid-template-columns: 42% 58%;
+  align-items: center;
+  position: relative;
+  min-height: clamp(530px, 43vw, 755px);
+  border-bottom: 1px solid var(--ink);
+}
+.intro { z-index: 0; padding: 70px 0 80px }
+.kicker {
+  color: var(--rust);
+  letter-spacing: .14em;
+  font: 13px/1.2 "Courier New", monospace;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.kicker::before { content: ""; width: 32px; height: 1px; background: currentColor }
+h1, h2, summary strong { font-family: var(--serif); font-weight: 550 }
+h1 { font-size: clamp(70px, 7.95vw, 138px); letter-spacing: -.055em; line-height: 1.15; margin: 25px 0 30px -.04em }
+.intro p { color: #4b4941; font-size: clamp(16px, 1.27vw, 22px); line-height: 1.95; margin: 0 }
+.actions { gap: clamp(18px, 2.4vw, 44px); margin-top: 40px; white-space: nowrap }
+.actions a { gap: 14px }
+.actions a::after { content: "↓"; font: 19px Arial }
+#start { padding: 13px 23px; background: var(--ink); color: white; border-radius: 30px; gap: 26px }
+#start::after { content: "→"; font-size: 22px }
+#start:hover { background: var(--rust) }
+.actions a:last-child::after { content: "↗" }
+figure { position: relative; margin: 0; align-self: stretch }
+#cloud { position: absolute; top: 0; left: -9%; width: 116%; height: 100%; touch-action: pan-y pinch-zoom }
+figcaption {
+  position: absolute;
+  bottom: 5%;
+  right: 0;
+  gap: 14px;
+  font-size: 13px;
+  color: #514e47;
+}
+#change { gap: 10px }
+#change em { font: italic 16px Georgia, serif }
+#change span { padding-left: 10px; border-left: 1px solid var(--line); line-height: 1.1 }
+#change b { font: 16px Arial }
+#motion { width: 32px; height: 32px; border: 1px solid #aaa69a; border-radius: 50%; display: grid; place-items: center }
+#motion i { border-inline: 2px solid; width: 7px; height: 10px }
+#motion.play i { border: 6px solid transparent; border-right: 0; border-left: 9px solid; margin-left: 3px }
+.heading { margin: clamp(38px, 3.5vw, 65px) 0 30px; justify-content: space-between; align-items: baseline }
+h2 { font-size: clamp(32px, 3.1vw, 54px); line-height: 1.3; margin: 0; letter-spacing: -.03em }
+.heading a, footer { font-size: 14px }
+#modules { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px 3vw }
+details { border-top: 1px solid var(--line) }
+summary { cursor: pointer; padding: 22px 0; position: relative; justify-content: space-between; list-style: none }
+summary::-webkit-details-marker { display: none }
+summary:hover strong, details[open] strong { color: var(--rust) }
+summary small { color: var(--rust); font: 13px "Courier New", monospace; letter-spacing: .07em }
+summary strong { display: block; font-size: clamp(23px, 2vw, 34px); margin: 6px 0 }
+summary canvas { width: 33%; max-width: 150px }
+summary::after { content: "+"; font: 22px Arial; font-weight: 300 }
+details[open] summary::after { content: "−" }
+.chapters { padding-bottom: 14px }
+.chapters a { display: flex; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; gap: 13px }
+.chapters span { font: 14px/24px monospace; color: #726f67 }
+footer { border-top: 1px solid var(--ink); padding: 28px 0; gap: 25px; margin-top: 60px; color: #57544d }
+footer span { margin-right: auto }
+@media (max-width: 1050px) {
+  body { width: 91% }
+  .hero { grid-template-columns: 46% 54%; min-height: 475px }
+  .intro p { font-size: 15px }
+  #cloud { width: 110%; left: -3% }
+  nav { gap: 22px }
+  #modules { grid-template-columns: repeat(2, 1fr) }
+}
+@media (max-width: 840px) {
+  header { height: 70px }
+  .brand { font-size: 20px; gap: 8px }
+  .brand canvas { width: 34px; height: 34px }
+  .menu { display: block; font-size: 15px; padding: 10px 0 10px 14px }
+  .menu::after { content: "☰"; margin-left: 8px }
+  .menu[aria-expanded=true]::after { content: "×" }
+  nav { display: none; position: absolute; top: 100%; width: 100%; background: #f8f7f2; box-shadow: 0 15px 22px #2822180e }
+  .menu[aria-expanded=true] + nav { display: block }
+  nav a, .profile { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; display: block; padding: 14px }
+  .hero { display: block }
+  .intro { padding: 54px 0 0 }
+  h1 { font-size: clamp(56px, 16.5vw, 90px); margin: 18px 0 }
+  .kicker { font-size: 11px }
+  .intro p { font-size: clamp(13px, 3.85vw, 18px) }
+  .actions { font-size: 15px; margin-top: 24px; gap: 22px }
+  #start { padding: 11px 18px; gap: 16px }
+  figure { height: clamp(300px, 82vw, 420px) }
+  #cloud { width: 108%; left: -4%; height: 91% }
+  figcaption { font-size: 12px; bottom: 4% }
+  .heading { margin: 30px 0 20px }
+}
+@media (max-width: 650px) {
+  #modules { grid-template-columns: 1fr; gap: 0 }
+  summary { padding: 14px 0 }
+  summary canvas { max-width: 110px }
+  footer { gap: 15px; font-size: 13px; flex-wrap: wrap }
+  footer span { width: 100% }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto }
+}

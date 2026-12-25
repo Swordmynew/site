@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101b2d">
+  <meta name="theme-color" content="#08090c">
   <meta name="description" content="ML 研习手册：面向零基础学习者的机器学习与深度学习系统教程网站。25 章中文教程、21 个可运行代码实验、3 个完整项目，从 Python、数学直觉、经典机器学习到 PyTorch、Transformer、生成模型与 MLOps。">
   <title>ML 研习手册 · 从零学习机器学习与深度学习</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/vendor/katex/katex.min.css">
   <link rel="stylesheet" href="assets/vendor/highlight/github-dark.min.css">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="atlas.css">
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要内容</a>
@@ -18,7 +19,11 @@
     <aside class="sidebar" id="sidebar" aria-label="主导航">
       <div class="sidebar-inner">
         <a class="brand" href="#/home" aria-label="ML 研习手册首页">
-          <span class="brand-mark"><span>ML</span></span>
+          <span class="brand-mark"><svg viewBox="-24 -24 48 48" width="39" height="39" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9">
+              <ellipse rx="22" ry="8" transform="rotate(-45)"/><ellipse rx="22" ry="8" transform="rotate(-15)"/>
+              <ellipse rx="22" ry="8" transform="rotate(15)"/><ellipse rx="22" ry="8" transform="rotate(45)"/>
+              <ellipse rx="22" ry="8" transform="rotate(75)"/><ellipse rx="22" ry="8" transform="rotate(105)"/>
+            </svg></span>
           <span class="brand-text"><strong>ML 研习手册</strong><small>从零到实战 · 边学边写</small></span>
         </a>
         <div class="nav-label">学习路径</div>
@@ -80,15 +85,78 @@
           <button class="menu-btn" id="menu-btn" type="button" aria-label="打开导航菜单" aria-controls="sidebar" aria-expanded="false">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
           </button>
+          <a class="cover-brand" href="#/home">
+            <svg viewBox="-24 -24 48 48" width="39" height="39" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9">
+              <ellipse rx="22" ry="8" transform="rotate(-45)"/><ellipse rx="22" ry="8" transform="rotate(-15)"/>
+              <ellipse rx="22" ry="8" transform="rotate(15)"/><ellipse rx="22" ry="8" transform="rotate(45)"/>
+              <ellipse rx="22" ry="8" transform="rotate(75)"/><ellipse rx="22" ry="8" transform="rotate(105)"/>
+            </svg>
+            ML 研习手册
+          </a>
+          <nav class="cover-nav" aria-label="课程导航">
+            <a href="#/roadmap">学习路线</a>
+            <a href="#/tutorials">全部教程</a>
+            <a href="#/labs">代码实验</a>
+            <a href="#/projects">项目实战</a>
+            <details class="practice-nav">
+              <summary>练习与工具 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+              <div>
+                <a href="#/quiz">练习场</a>
+                <a href="#/cheatsheet">速查手册</a>
+                <a href="#/cards">概念卡片</a>
+              </div>
+            </details>
+          </nav>
           <div class="crumb" id="crumb" aria-label="当前位置"></div>
           <div class="topbar-spacer"></div>
           <button class="search-trigger" id="search-trigger" type="button" aria-label="搜索教程、代码、概念与练习">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
             <span>搜索教程、代码、概念…</span><kbd>Ctrl K</kbd>
           </button>
+          <a class="archive-link" href="#/progress">学习档案 <span aria-hidden="true">↗</span></a>
           <span class="course-pill"><i></i>零基础 → 实战</span>
         </div>
       </header>
+
+      <section id="cover" hidden aria-label="机器学习研习手册">
+        <div class="scene">
+          <canvas id="swarm" aria-hidden="true"></canvas>
+          <div class="register" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <div id="opening">
+            <div class="headline">
+              <div class="overline">MACHINE LEARNING</div>
+              <h1 id="intro" aria-label="机器学习"><span>机</span><span>器</span><span>学</span><span>习</span></h1>
+            </div>
+            <div class="lead">
+              <p>从第一行 Python 到深度学习，<br>用代码探索数据背后的规律。</p>
+              <a class="start-link" data-start></a>
+            </div>
+          </div>
+          <div id="about" inert>
+            <div>
+              <div class="overline" id="lesson-number"></div>
+              <h2 id="lesson-title"></h2>
+              <a class="start-link" data-start></a>
+            </div>
+            <div class="map-entry">
+              <p id="lesson-summary"></p>
+              <a class="outline-link" href="#/roadmap">查看学习路线 <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <div id="track" aria-hidden="true"></div>
+          <div class="orbit-bottom">
+            <button id="scroll" type="button">
+              <span class="scroll-icon" aria-hidden="true">↓</span><span>向下探索</span>
+            </button>
+            <div class="orbit-controls">
+              <button type="button" id="motion" title="暂停动画" aria-label="暂停动画"></button>
+              <button type="button" id="replay" title="回放完整场景" aria-label="回放完整场景">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11a8.5 8.5 0 1 1 2.2 6M3.5 4v7h7"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <main id="main" tabindex="-1"></main>
 
@@ -120,6 +188,7 @@
   <script src="assets/vendor/katex/katex.min.js"></script>
   <script src="assets/vendor/highlight/highlight.min.js"></script>
   <script src="assets/data.js"></script>
+  <script src="chapter-art.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

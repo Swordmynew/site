@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>机器学习 · ML 研习手册</title>
+  <link rel="stylesheet" href="preview.css">
+  <script defer src="assets/data.js"></script>
+  <script defer src="preview.js"></script>
+  <script defer src="particles.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="preview.html"><canvas width="128" height="128" aria-hidden="true"></canvas>ML 研习手册</a>
+    <button class="menu" aria-expanded="false" aria-controls="navigation">菜单</button>
+    <nav id="navigation" aria-label="主导航">
+      <a href="#path">学习路径</a>
+      <a href="index.html#/tutorials">全部教程</a>
+      <a href="index.html#/labs">代码实验</a>
+      <a href="index.html#/projects">项目实战</a>
+      <a href="index.html#/progress" class="profile">学习档案 <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="intro">
+        <div class="kicker">Machine Learning</div>
+        <h1>机器学习</h1>
+        <p>从数据中寻找规律，从直觉走向数学。<br>一份从零开始、边读边写的机器学习研习手册。</p>
+        <div class="actions">
+          <a id="start" href="index.html#/topic/t18">开始学习</a>
+          <a href="index.html#/roadmap">查看学习路线</a>
+        </div>
+      </div>
+      <figure>
+        <canvas id="cloud" role="img" aria-label="由墨黑与陶红色粒子构成的曲面，向下滚动或点击切换可观察三个点簇。"></canvas>
+        <figcaption>
+          <button id="motion" aria-label="暂停动画"><i></i></button>
+          <button id="change" title="切换粒子形态"><em>Fig. 01</em><span>数据流形</span> <b aria-hidden="true">⇄</b></button>
+        </figcaption>
+      </figure>
+    </section>
+    <section id="path">
+      <div class="heading">
+        <h2>学习路径</h2>
+        <a href="index.html#/tutorials">查看全部 <span id="total"></span> 章 <span aria-hidden="true">↗</span></a>
+      </div>
+      <div id="modules"></div>
+    </section>
+  </main>
+  <footer><span>ML 研习手册</span><a href="index.html#/cheatsheet">速查手册</a><a href="index.html#/quiz">练习场</a><a href="index.html#/cards">概念卡片</a></footer>
+</body>
+</html>
