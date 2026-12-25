@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b2d">
+  <meta name="description" content="ML 研习手册：面向零基础学习者的机器学习与深度学习系统教程网站。25 章中文教程、21 个可运行代码实验、3 个完整项目，从 Python、数学直觉、经典机器学习到 PyTorch、Transformer、生成模型与 MLOps。">
+  <title>ML 研习手册 · 从零学习机器学习与深度学习</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="assets/vendor/highlight/github-dark.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="app-shell" id="app-shell">
+    <div class="scrim" id="scrim" aria-hidden="true"></div>
+    <aside class="sidebar" id="sidebar" aria-label="主导航">
+      <div class="sidebar-inner">
+        <a class="brand" href="#/home" aria-label="ML 研习手册首页">
+          <span class="brand-mark"><span>ML</span></span>
+          <span class="brand-text"><strong>ML 研习手册</strong><small>从零到实战 · 边学边写</small></span>
+        </a>
+        <div class="nav-label">学习路径</div>
+        <nav class="side-nav">
+          <a class="nav-link" data-nav="home" href="#/home">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>学习首页</span>
+          </a>
+          <a class="nav-link" data-nav="roadmap" href="#/roadmap">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+            <span>学习路线</span>
+          </a>
+          <a class="nav-link" data-nav="tutorials" href="#/tutorials">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5z"/><path d="M8 7h7M8 11h5"/></svg>
+            <span>全部教程</span>
+          </a>
+          <a class="nav-link" data-nav="labs" href="#/labs">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg>
+            <span>代码实验</span>
+          </a>
+          <a class="nav-link" data-nav="projects" href="#/projects">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m9 13 2 2 4-4"/></svg>
+            <span>项目实战</span>
+          </a>
+        </nav>
+        <div class="side-rule" style="margin-top:16px;margin-bottom:14px"></div>
+        <div class="nav-label">练习与工具</div>
+        <nav class="side-nav">
+          <a class="nav-link" data-nav="quiz" href="#/quiz">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.6 2.6L16.5 9"/></svg>
+            <span>练习场</span>
+          </a>
+          <a class="nav-link" data-nav="cheatsheet" href="#/cheatsheet">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 8h8M8 12h2M12 12h4M8 16h3M15 15l1 1 2-3"/></svg>
+            <span>速查手册</span>
+          </a>
+          <a class="nav-link" data-nav="cards" href="#/cards">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="5" width="14" height="16" rx="2"/><path d="M3 16V5a2 2 0 0 1 2-2h12M10 10h6M10 14h4"/></svg>
+            <span>概念卡片</span>
+          </a>
+          <a class="nav-link" data-nav="progress" href="#/progress">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-6M22 19H2"/><path d="m4 6 5-3 5 4 6-5"/></svg>
+            <span>学习档案</span>
+          </a>
+        </nav>
+        <div class="side-rule"></div>
+        <div class="side-recent">
+          <div class="side-recent-label">继续学习 / CONTINUE</div>
+          <div id="side-recent"></div>
+        </div>
+        <div class="sidebar-foot"><b>25 章</b> · 21 个代码实验 · 3 个项目<br>从 Python 基础到 Transformer 与 MLOps</div>
+      </div>
+    </aside>
+
+    <div class="reading-progress" id="reading-progress" aria-hidden="true"><i></i></div>
+    <div class="page-wrap">
+      <header class="topbar" id="topbar">
+        <div class="topbar-inner">
+          <button class="menu-btn" id="menu-btn" type="button" aria-label="打开导航菜单" aria-controls="sidebar" aria-expanded="false">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <div class="crumb" id="crumb" aria-label="当前位置"></div>
+          <div class="topbar-spacer"></div>
+          <button class="search-trigger" id="search-trigger" type="button" aria-label="搜索教程、代码、概念与练习">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <span>搜索教程、代码、概念…</span><kbd>Ctrl K</kbd>
+          </button>
+          <span class="course-pill"><i></i>零基础 → 实战</span>
+        </div>
+      </header>
+
+      <main id="main" tabindex="-1"></main>
+
+      <footer class="page-footer">
+        <div class="container">
+          <span><b>ML 研习手册</b> · 从第一行 Python 到第一个深度学习项目。</span>
+          <span>以 COE 4SL4 课件为主线，补充先修、代码实验、项目与工程实践 · 仅用于学习</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div class="search-layer" id="search-layer" hidden role="dialog" aria-modal="true" aria-labelledby="search-title">
+    <div class="search-panel" role="document">
+      <div class="search-input-row">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <label class="sr-only" id="search-title" for="search-input">搜索教程内容</label>
+        <input id="search-input" type="search" autocomplete="off" spellcheck="false" placeholder="试试：梯度下降、NumPy、PyTorch、Attention、精确率…">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="search-results"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <button type="button" class="back-to-top" id="back-to-top" aria-label="回到页面顶部" hidden>
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+  </button>
+
+  <script src="assets/vendor/katex/katex.min.js"></script>
+  <script src="assets/vendor/highlight/highlight.min.js"></script>
+  <script src="assets/data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
