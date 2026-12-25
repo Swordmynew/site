@@ -2,7 +2,7 @@
 
 **一份写给零基础学习者的系统机器学习与深度学习教程网站。**
 
-从第一行 Python 代码开始，沿着直观比喻、准确概念、详细讲解、公式例题、分点总结的路径，一步步走到经典模型、PyTorch、Transformer、生成模型、强化学习与 MLOps。网站完全静态、无需登录、不依赖外部 CDN，纯浏览器即可阅读和互动。
+从第一行 Python 代码开始，沿着直观比喻、准确概念、详细讲解、公式例题、分点总结的路径，一步步走到经典模型、PyTorch、Transformer、生成模型、强化学习与 MLOps。网站完全静态、无需登录、不依赖外部 CDN，纯浏览器即可阅读和互动。若要访问外部域名，可以访问naiwa.hampion.it.com。
 
 [![在线学习](https://img.shields.io/badge/GitHub%20Pages-开始学习-3158f5?style=flat-square)](https://swordmynew.github.io/site/)
 [![25 章](https://img.shields.io/badge/内容-25%20章-d94f67?style=flat-square)](#-学习路线)
