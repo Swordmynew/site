@@ -5,6 +5,8 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 
 const h = React.createElement;
 export const STORE_KEY = 'ml-atlas-progress-v1';
+const AUTH_USER_KEY = 'ml-atlas-auth-user-v1';
+const AUTH_USERS_KEY = 'ml-atlas-users-v1';
 const VISUAL_TOPICS = new Set(['t10', 't19', 't22']);
 
 const DATA = window.COURSE_DATA || { meta: {}, topics: [] };
@@ -153,7 +155,7 @@ function buildSearchIndex() {
     push('代码', lab.title, `${lab.duration} · ${lab.summary}`, `/topic/${lab.topicId}?lab=${lab.id}`, `${lab.title} ${lab.summary} ${(lab.steps || []).join(' ')} ${lab.code} ${lab.output || ''} ${lab.challenge || ''}`, 0);
   });
   PROJECTS.forEach((p) => {
-    push('项目', p.title, p.subtitle, '/projects', `${p.title} ${p.subtitle} ${p.brief} ${p.skills.join(' ')} ${p.steps.map((s) => `${s.title} ${s.detail}`).join(' ')}`, 0);
+    push('项目', p.title, p.subtitle, '/practice/projects', `${p.title} ${p.subtitle} ${p.brief} ${p.skills.join(' ')} ${p.steps.map((s) => `${s.title} ${s.detail}`).join(' ')}`, 0);
   });
   QUICK_REFS.forEach((ref) => {
     ref.items.forEach((it) => push('速查', `${ref.title} · ${it.name}`, it.desc, `/cheatsheet?ref=${ref.id}`, `${ref.title} ${it.name} ${it.desc} ${it.code}`, 2));
@@ -181,11 +183,42 @@ export const courseData = {
 
 const AppContext = createContext(null);
 
+function loadAuthUser() {
+  try {
+    const raw = window.localStorage.getItem(AUTH_USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+function loadRegisteredUsers() {
+  try {
+    const raw = window.localStorage.getItem(AUTH_USERS_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (err) {
+    return {};
+  }
+}
+
+export function validateAccount(raw) {
+  const value = String(raw || '').trim();
+  if (!value) return { ok: false, type: null, value: '', message: '请输入手机号或邮箱' };
+  const isPhone = /^(?:\+?86)?1[3-9]\d{9}$/.test(value);
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  if (isPhone) return { ok: true, type: 'phone', value, message: '' };
+  if (isEmail) return { ok: true, type: 'email', value: value.toLowerCase(), message: '' };
+  return { ok: false, type: null, value, message: '请输入有效的手机号（11 位）或邮箱地址' };
+}
+
 export function AppProvider({ children }) {
   const [progress, setProgress] = useState(loadProgress);
   const [toastState, setToastState] = useState({ message: '', kind: '', visible: false });
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [authUser, setAuthUser] = useState(loadAuthUser);
   const [topicFilter, setTopicFilter] = useState('all');
   const [resetVersion, setResetVersion] = useState(0);
 
@@ -217,8 +250,78 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     document.body.classList.toggle('nav-open', mobileNavOpen);
-    document.body.classList.toggle('no-scroll', Boolean(mobileNavOpen || searchOpen));
-  }, [mobileNavOpen, searchOpen]);
+    document.body.classList.toggle('no-scroll', Boolean(mobileNavOpen || searchOpen || loginModalOpen));
+  }, [mobileNavOpen, searchOpen, loginModalOpen]);
+
+  const loginAccount = useCallback(({ account, method, password, code }) => {
+    const check = validateAccount(account);
+    if (!check.ok) return { ok: false, message: check.message };
+    const users = loadRegisteredUsers();
+    const record = users[check.value];
+
+    if (method === 'password') {
+      if (!password || String(password).length < 6) {
+        return { ok: false, message: '请输入至少 6 位密码' };
+      }
+      if (record && record.password && record.password !== password) {
+        return { ok: false, message: '密码不正确，请重试' };
+      }
+    } else {
+      if (!/^\d{4,6}$/.test(String(code || '').trim())) {
+        return { ok: false, message: '请输入 6 位数字验证码' };
+      }
+    }
+
+    const userObj = {
+      account: check.value,
+      accountType: check.type,
+      loginMethod: method,
+      loginAt: Date.now()
+    };
+    setAuthUser(userObj);
+    try { window.localStorage.setItem(AUTH_USER_KEY, JSON.stringify(userObj)); } catch (err) { /* ignore */ }
+    setLoginModalOpen(false);
+    showToast(`欢迎回来，${check.value}`);
+    return { ok: true, user: userObj };
+  }, [showToast]);
+
+  const registerAccount = useCallback(({ account, method, password, code }) => {
+    const check = validateAccount(account);
+    if (!check.ok) return { ok: false, message: check.message };
+    if (method === 'code' && !/^\d{4,6}$/.test(String(code || '').trim())) {
+      return { ok: false, message: '请输入 6 位数字验证码' };
+    }
+    if (!password || String(password).length < 6) {
+      return { ok: false, message: '请设置至少 6 位登录密码' };
+    }
+    const users = loadRegisteredUsers();
+    users[check.value] = {
+      account: check.value,
+      accountType: check.type,
+      password,
+      registerMethod: method,
+      createdAt: Date.now()
+    };
+    const userObj = {
+      account: check.value,
+      accountType: check.type,
+      loginMethod: method,
+      loginAt: Date.now()
+    };
+    try {
+      window.localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(users));
+      window.localStorage.setItem(AUTH_USER_KEY, JSON.stringify(userObj));
+    } catch (err) { /* ignore */ }
+    setAuthUser(userObj);
+    showToast(`注册成功！已自动登录：${check.value}`);
+    return { ok: true, user: userObj };
+  }, [showToast]);
+
+  const logoutAccount = useCallback(() => {
+    setAuthUser(null);
+    try { window.localStorage.removeItem(AUTH_USER_KEY); } catch (err) { /* ignore */ }
+    showToast('已退出登录');
+  }, [showToast]);
 
   const toggleTopic = useCallback((id) => {
     const topic = TOPIC_MAP[id];
@@ -358,6 +461,12 @@ export function AppProvider({ children }) {
     setMobileNavOpen,
     searchOpen,
     setSearchOpen,
+    loginModalOpen,
+    setLoginModalOpen,
+    authUser,
+    loginAccount,
+    registerAccount,
+    logoutAccount,
     topicFilter,
     setTopicFilter,
     resetVersion,
@@ -372,7 +481,7 @@ export function AppProvider({ children }) {
     copyToClipboard
   }), [
     progress, stats, topicProgress, toastState, showToast,
-    mobileNavOpen, searchOpen, topicFilter, resetVersion, searchIndex,
+    mobileNavOpen, searchOpen, loginModalOpen, authUser, loginAccount, registerAccount, logoutAccount, topicFilter, resetVersion, searchIndex,
     toggleTopic, toggleLab, markCardKnown, recordQuizAnswer,
     recordQuizAttempt, exportProgress, resetProgress, copyToClipboard
   ]);

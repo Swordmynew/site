@@ -1,5 +1,5 @@
 /* =========================================================
-   component/Topbar.js — 顶部导航栏、面包屑、搜索入口与阅读进度条
+   component/Topbar.js — 顶部导航栏（精简图标搜索 + 登录入口按钮）
    ========================================================= */
 import React, { Fragment, useState, useEffect } from 'react';
 import { useRouter, Link } from '../Router/index.js';
@@ -39,9 +39,29 @@ export function ReadingProgress() {
   );
 }
 
+function maskAccount(acc) {
+  const s = String(acc || '');
+  if (s.includes('@')) {
+    const [name, domain] = s.split('@');
+    return `${name.slice(0, 3)}${name.length > 3 ? '…' : ''}@${domain}`;
+  }
+  if (s.length >= 11) {
+    return `${s.slice(0, 3)}****${s.slice(-4)}`;
+  }
+  return s;
+}
+
 export function Topbar() {
   const { route } = useRouter();
-  const { course, mobileNavOpen, setMobileNavOpen, setSearchOpen } = useApp();
+  const {
+    course,
+    mobileNavOpen,
+    setMobileNavOpen,
+    setSearchOpen,
+    setLoginModalOpen,
+    authUser,
+    logoutAccount
+  } = useApp();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -67,7 +87,9 @@ export function Topbar() {
     crumbContent = h(
       Fragment,
       null,
-      h(Link, { className: 'crumb-parent', to: '/tutorials' }, '全部教程'),
+      h(Link, { className: 'crumb-parent', to: '/learning-path' }, '学习路径'),
+      h('span', { className: 'sep' }, '/'),
+      h(Link, { className: 'crumb-parent', to: '/learning-path/tutorials' }, '全部教程'),
       h('span', { className: 'sep' }, '/'),
       h('strong', null, topic ? (topic.shortTitle || topic.title) : '章节不存在')
     );
@@ -76,7 +98,9 @@ export function Topbar() {
     crumbContent = h(
       Fragment,
       null,
-      h('span', { className: 'crumb-parent' }, meta.crumbParent),
+      meta.crumbParentPath
+        ? h(Link, { className: 'crumb-parent', to: meta.crumbParentPath }, meta.crumbParent)
+        : h('span', { className: 'crumb-parent' }, meta.crumbParent),
       h('span', { className: 'sep' }, '/'),
       h('strong', null, meta.label)
     );
@@ -106,20 +130,50 @@ export function Topbar() {
       h(
         'button',
         {
-          className: 'search-trigger',
+          className: 'search-trigger search-icon-only',
           id: 'search-trigger',
           type: 'button',
+          title: '搜索教程、代码、概念（Ctrl + K）',
           'aria-label': '搜索教程、代码、概念与练习',
           onClick: () => {
             setMobileNavOpen(false);
             setSearchOpen(true);
           }
         },
-        h(Icon, { name: 'search', strokeWidth: 2 }),
-        h('span', null, '搜索教程、代码、概念…'),
-        h('kbd', null, 'Ctrl K')
+        h(Icon, { name: 'search', strokeWidth: 2 })
       ),
-      h('span', { className: 'course-pill' }, h('i'), '零基础 → 实战')
+      authUser
+        ? h(
+          'div',
+          { className: 'auth-user-pill' },
+          h('span', { className: 'auth-user-name', title: authUser.account }, h(Icon, { name: 'user', strokeWidth: 1.9 }), h('span', null, maskAccount(authUser.account))),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'auth-logout-btn',
+              title: '退出登录',
+              'aria-label': '退出登录',
+              onClick: logoutAccount
+            },
+            h(Icon, { name: 'logOut', strokeWidth: 1.9 })
+          )
+        )
+        : h(
+          'button',
+          {
+            type: 'button',
+            className: 'auth-trigger-btn',
+            id: 'login-trigger',
+            onClick: () => {
+              setMobileNavOpen(false);
+              setSearchOpen(false);
+              setLoginModalOpen(true);
+            }
+          },
+          h(Icon, { name: 'user', strokeWidth: 1.9 }),
+          h('span', null, '登录')
+        )
     )
   );
 }
