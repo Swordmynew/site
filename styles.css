@@ -2110,6 +2110,79 @@ main { flex: 1; outline: none; }
   .lp-stage-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* 个人博客：站点注册人数与访问次数统计卡片 */
+.blog-metrics-section { margin-bottom: 30px; }
+.blog-metrics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.blog-metric-card {
+  display: flex;
+  flex-direction: column;
+  padding: 22px 24px 20px;
+  border: 1px solid rgba(19, 33, 55, .1);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.blog-metric-card.metric-users {
+  background:
+    radial-gradient(circle at 92% 10%, rgba(49, 88, 245, .13), transparent 40%),
+    linear-gradient(155deg, #fffdf8 45%, #eef2ff 100%);
+}
+.blog-metric-card.metric-visits {
+  background:
+    radial-gradient(circle at 92% 10%, rgba(216, 243, 108, .35), transparent 40%),
+    linear-gradient(155deg, #fffdf8 45%, #f5f9e6 100%);
+}
+.blog-metric-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.blog-metric-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--blue);
+  color: #fff;
+}
+.blog-metric-icon.lime { background: var(--navy); color: var(--lime); }
+.blog-metric-icon .icon { width: 19px; height: 19px; }
+.blog-metric-tag {
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: rgba(16, 27, 45, .07);
+  color: var(--ink-2);
+  font: 700 11.5px var(--mono);
+}
+.blog-metric-value { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+.blog-metric-value strong {
+  font-family: var(--display);
+  font-size: clamp(32px, 3.6vw, 44px);
+  font-weight: 800;
+  letter-spacing: -.04em;
+  line-height: 1;
+  color: var(--ink);
+}
+.blog-metric-value span { color: var(--muted); font-size: 13.5px; font-weight: 700; }
+.blog-metric-foot {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.blog-metric-link { display: inline-flex; align-items: center; gap: 4px; color: var(--blue); font-weight: 800; text-decoration: none; white-space: nowrap; }
+.blog-metric-link:hover { text-decoration: underline; }
+.blog-metric-link .icon { width: 14px; height: 14px; }
+.blog-metric-live { display: inline-flex; align-items: center; gap: 6px; color: var(--green); font-weight: 700; white-space: nowrap; }
+.blog-metric-live i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(22, 133, 106, .16); }
+
+@media (max-width: 720px) {
+  .blog-metrics-grid { grid-template-columns: 1fr; }
+}
+
 /* 个人博客：协作者卡片与 GitHub 仓库入口 */
 .collab-grid {
   display: grid;

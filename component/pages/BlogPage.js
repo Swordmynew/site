@@ -2,6 +2,8 @@
    component/pages/BlogPage.js — 个人博客与项目协作者卡片 (#/blog)
    ========================================================= */
 import React, { Fragment } from 'react';
+import { Link } from '../../Router/index.js';
+import { useApp, formatTime } from '../courseStore.js';
 import { Icon, GitHubIcon } from '../Icon.js';
 
 const h = React.createElement;
@@ -144,6 +146,8 @@ function CollaboratorCard({ person }) {
 }
 
 export function BlogPage() {
+  const { siteStats } = useApp();
+
   return h(
     Fragment,
     null,
@@ -155,7 +159,7 @@ export function BlogPage() {
         null,
         h('div', { className: 'eyebrow' }, 'Personal Blog · Contributors'),
         h('h1', null, '个人博客'),
-        h('p', null, '这里汇总了本项目远程仓库的协作者名片与 GitHub 仓库入口；博客文章模块仍在筹备中，后续将持续补充。')
+        h('p', null, '这里汇总了本站实时统计数据、项目协作者名片与 GitHub 仓库入口；博客文章模块仍在筹备中，后续将持续补充。')
       ),
       h(
         'div',
@@ -170,6 +174,59 @@ export function BlogPage() {
           },
           h(GitHubIcon),
           ' 访问本项目仓库'
+        )
+      )
+    ),
+    /* 站点统计栏（位于项目协作者上方）：记录注册人数与网站访问次数 */
+    h(
+      'section',
+      { className: 'blog-metrics-section', 'aria-label': '站点访问与注册统计' },
+      h(
+        'div',
+        { className: 'blog-metrics-grid' },
+        h(
+          'article',
+          { className: 'blog-metric-card metric-users' },
+          h(
+            'div',
+            { className: 'blog-metric-top' },
+            h('span', { className: 'blog-metric-icon' }, h(Icon, { name: 'user' })),
+            h('span', { className: 'blog-metric-tag' }, '注册统计')
+          ),
+          h(
+            'div',
+            { className: 'blog-metric-value' },
+            h('strong', { id: 'metric-registered-count' }, siteStats.registeredCount),
+            h('span', null, '位已注册用户')
+          ),
+          h(
+            'div',
+            { className: 'blog-metric-foot' },
+            h('span', null, '通过本站注册表单创建的账号总数'),
+            h(Link, { className: 'blog-metric-link', to: '/register' }, '去注册 ', h(Icon, { name: 'arrowRight' }))
+          )
+        ),
+        h(
+          'article',
+          { className: 'blog-metric-card metric-visits' },
+          h(
+            'div',
+            { className: 'blog-metric-top' },
+            h('span', { className: 'blog-metric-icon lime' }, h(Icon, { name: 'zap' })),
+            h('span', { className: 'blog-metric-tag' }, `今日 +${siteStats.todayVisits}`)
+          ),
+          h(
+            'div',
+            { className: 'blog-metric-value' },
+            h('strong', { id: 'metric-visit-count' }, siteStats.visitCount),
+            h('span', null, '次网站访问')
+          ),
+          h(
+            'div',
+            { className: 'blog-metric-foot' },
+            h('span', null, siteStats.lastVisitAt ? `最近访问首页：${formatTime(siteStats.lastVisitAt)}` : '访问「学习首页」后自动开始计数'),
+            h('span', { className: 'blog-metric-live' }, h('i'), '实时累计')
+          )
         )
       )
     ),

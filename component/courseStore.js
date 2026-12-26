@@ -7,6 +7,7 @@ const h = React.createElement;
 export const STORE_KEY = 'ml-atlas-progress-v1';
 const AUTH_USER_KEY = 'ml-atlas-auth-user-v1';
 const AUTH_USERS_KEY = 'ml-atlas-users-v1';
+const SITE_VISITS_KEY = 'ml-atlas-site-visits-v1';
 const VISUAL_TOPICS = new Set(['t10', 't19', 't22']);
 
 const DATA = window.COURSE_DATA || { meta: {}, topics: [] };
@@ -202,6 +203,29 @@ function loadRegisteredUsers() {
   }
 }
 
+function getTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function loadSiteVisits() {
+  try {
+    const raw = window.localStorage.getItem(SITE_VISITS_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (parsed && typeof parsed === 'object') {
+      return {
+        total: Number(parsed.total) || 0,
+        todayDate: parsed.todayDate || getTodayKey(),
+        todayCount: Number(parsed.todayCount) || 0,
+        lastVisitAt: parsed.lastVisitAt || null
+      };
+    }
+  } catch (err) {
+    // ignore storage errors
+  }
+  return { total: 0, todayDate: getTodayKey(), todayCount: 0, lastVisitAt: null };
+}
+
 export function validateAccount(raw) {
   const value = String(raw || '').trim();
   if (!value) return { ok: false, type: null, value: '', message: '请输入手机号或邮箱' };
@@ -219,11 +243,30 @@ export function AppProvider({ children }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [authUser, setAuthUser] = useState(loadAuthUser);
+  const [registeredCount, setRegisteredCount] = useState(() => Object.keys(loadRegisteredUsers()).length);
+  const [visitInfo, setVisitInfo] = useState(loadSiteVisits);
   const [topicFilter, setTopicFilter] = useState('all');
   const [resetVersion, setResetVersion] = useState(0);
 
   const toastTimerRef = useRef(null);
   const storageWarnedRef = useRef(false);
+
+  const recordHomeVisit = useCallback(() => {
+    const current = loadSiteVisits();
+    const today = getTodayKey();
+    const next = {
+      total: current.total + 1,
+      todayDate: today,
+      todayCount: current.todayDate === today ? current.todayCount + 1 : 1,
+      lastVisitAt: Date.now()
+    };
+    try {
+      window.localStorage.setItem(SITE_VISITS_KEY, JSON.stringify(next));
+    } catch (err) {
+      // ignore storage errors
+    }
+    setVisitInfo(next);
+  }, []);
 
   const showToast = useCallback((message, kind = '') => {
     setToastState({ message, kind, visible: true });
@@ -247,6 +290,18 @@ export function AppProvider({ children }) {
       return next;
     });
   }, [showToast]);
+
+  useEffect(() => {
+    function handleStorage(event) {
+      if (event.key === AUTH_USERS_KEY) {
+        setRegisteredCount(Object.keys(loadRegisteredUsers()).length);
+      } else if (event.key === SITE_VISITS_KEY) {
+        setVisitInfo(loadSiteVisits());
+      }
+    }
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   useEffect(() => {
     document.body.classList.toggle('nav-open', mobileNavOpen);
@@ -313,6 +368,7 @@ export function AppProvider({ children }) {
       window.localStorage.setItem(AUTH_USER_KEY, JSON.stringify(userObj));
     } catch (err) { /* ignore */ }
     setAuthUser(userObj);
+    setRegisteredCount(Object.keys(users).length);
     showToast(`注册成功！已自动登录：${check.value}`);
     return { ok: true, user: userObj };
   }, [showToast]);
@@ -448,12 +504,20 @@ export function AppProvider({ children }) {
 
   const topicProgress = useCallback((topic) => computeTopicProgress(progress, topic), [progress]);
   const stats = useMemo(() => computeOverallStats(progress), [progress]);
+  const siteStats = useMemo(() => ({
+    registeredCount,
+    visitCount: visitInfo.total,
+    todayVisits: visitInfo.todayDate === getTodayKey() ? visitInfo.todayCount : 0,
+    lastVisitAt: visitInfo.lastVisitAt
+  }), [registeredCount, visitInfo]);
   const searchIndex = useMemo(() => buildSearchIndex(), []);
 
   const value = useMemo(() => ({
     course: courseData,
     progress,
     stats,
+    siteStats,
+    recordHomeVisit,
     topicProgress,
     toastState,
     showToast,
@@ -480,7 +544,7 @@ export function AppProvider({ children }) {
     resetProgress,
     copyToClipboard
   }), [
-    progress, stats, topicProgress, toastState, showToast,
+    progress, stats, siteStats, recordHomeVisit, topicProgress, toastState, showToast,
     mobileNavOpen, searchOpen, loginModalOpen, authUser, loginAccount, registerAccount, logoutAccount, topicFilter, resetVersion, searchIndex,
     toggleTopic, toggleLab, markCardKnown, recordQuizAnswer,
     recordQuizAttempt, exportProgress, resetProgress, copyToClipboard

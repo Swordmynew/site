@@ -1,7 +1,7 @@
 /* =========================================================
    component/pages/HomePage.js — 学习首页视图 (#/home)
    ========================================================= */
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link } from '../../Router/index.js';
 import { useApp } from '../courseStore.js';
 import { Icon, useHighlightCode } from '../Icon.js';
@@ -23,10 +23,15 @@ const HERO_CODE = [
 ].join('\n');
 
 export function HomePage() {
-  const { course, progress, stats } = useApp();
+  const { course, progress, stats, recordHomeVisit } = useApp();
   const { DATA, TOPICS, TOPIC_MAP, MODULES, LABS, PROJECTS } = course;
   const containerRef = useRef(null);
   useHighlightCode(containerRef, []);
+
+  // 仅在访问学习首页 (/home) 时记录一次网站访问次数
+  useEffect(() => {
+    recordHomeVisit();
+  }, [recordHomeVisit]);
 
   const nextTopic = progress.lastTopic && TOPIC_MAP[progress.lastTopic]
     ? TOPIC_MAP[progress.lastTopic]
